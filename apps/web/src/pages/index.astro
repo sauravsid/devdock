@@ -207,8 +207,11 @@ Signup returns 201 now.</pre>
       <section class="install" id="install" aria-labelledby="install-h">
         <h2 id="install-h">Install</h2>
         <div class="install-main">
-          <p>Download the app, unzip it and move it to Applications. It isn't signed by Apple, so clear the download flag once before you open it:</p>
+          <p>With Homebrew:</p>
+          <pre class="snippet"><code>brew install --cask sauravsid/tap/devdock</code></pre>
+          <p>Or download the app, unzip it and move it to Applications. It isn't signed by Apple, so clear the download flag once before you open it:</p>
           <pre class="snippet"><code>xattr -dr com.apple.quarantine /Applications/devdock.app</code></pre>
+          <p>Either way, devdock updates itself after that.</p>
           <p class="actions">
             <a class="button primary" href={download}>Download v{version} for Apple Silicon</a>
             <a class="button" href={`${repo}/releases`}>All releases</a>

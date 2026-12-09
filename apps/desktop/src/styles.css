@@ -759,6 +759,10 @@ input[type="checkbox"] {
   flex: 1;
 }
 
+/* Not an error: tinted with the accent instead of red. */
+.update-banner {
+  background: color-mix(in srgb, var(--brand) 10%, var(--panel));
+}
 /* Command errors: an inline banner at the top of the pane, like the port-conflict one (not a web toast). */
 .error-banner {
   flex: none;

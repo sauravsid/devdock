@@ -8,6 +8,7 @@ import { ServicePane } from "./components/ServicePane";
 import { PortsPane } from "./components/PortsPane";
 import { Sidebar } from "./components/Sidebar";
 import { SidebarResizer } from "./components/SidebarResizer";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { api } from "./lib/api";
 import { attempt, store, useStore } from "./lib/store";
 import { usePersisted } from "./lib/persisted";
@@ -139,6 +140,7 @@ export function App() {
       <SidebarResizer width={sidebarW} onWidth={setSidebarW} />
 
       <main className="main">
+        <UpdateBanner />
         {error && (
           <div
             className="banner error-banner"
