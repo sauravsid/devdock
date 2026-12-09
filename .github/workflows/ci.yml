@@ -17,9 +17,9 @@ jobs:
     # macOS only: the app uses BSD ps/lsof and getsid, and its tests kill real processes.
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
