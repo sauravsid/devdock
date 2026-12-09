@@ -9,6 +9,7 @@
     "core:window:allow-start-dragging",
     "dialog:allow-open",
     "dialog:allow-ask",
-    "core:window:allow-set-theme"
+    "core:window:allow-set-theme",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

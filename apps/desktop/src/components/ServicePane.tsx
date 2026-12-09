@@ -67,14 +67,14 @@ export function ServicePane({ project, service, serviceKey, controls = true }: P
       <header className="pane-toolbar" data-tauri-drag-region>
         <div className="pane-title" data-tauri-drag-region>
           {service.icon && <EntityIcon icon={service.icon} name={service.name} size={16} />}
-          <strong>{service.name}</strong>
+          <h1 className="pane-name">{service.name}</h1>
           <span className="muted">{project.name}</span>
           <GitBadge projectId={project.id} />
           <span
             className={`status-pill status-${status}`}
             title={status === "unhealthy" ? `Port ${service.port} answers, but ${service.healthPath} doesn't return 2xx/3xx` : info?.pid ? `pid ${info.pid}` : undefined}
           >
-            <StatusDot status={status} task={task} />
+            <StatusDot status={status} task={task} decorative />
             {statusLabel(status, task)}
             {status === "crashed" && info?.exitCode != null && ` · code ${info.exitCode}`}
             {task && (status === "exited" || status === "crashed") && took != null && ` · ${duration(took)}`}
@@ -83,10 +83,10 @@ export function ServicePane({ project, service, serviceKey, controls = true }: P
         <span className="spacer" data-tauri-drag-region />
         {controls && (
           <div className="pane-actions">
-            <button className="icon-btn" title="Clear output" onClick={() => attempt(() => clearTerminal(serviceKey))}>
+            <button className="icon-btn" title="Clear output" aria-label="Clear output" onClick={() => attempt(() => clearTerminal(serviceKey))}>
               <Icon name="clear" />
             </button>
-            <button className="icon-btn" title="Saved logs of the last 5 runs, in Finder" onClick={() => attempt(() => api.openLogs(serviceKey))}>
+            <button className="icon-btn" title="Saved logs of the last 5 runs, in Finder" aria-label="Show saved logs" onClick={() => attempt(() => api.openLogs(serviceKey))}>
               <Icon name="logs" />
             </button>
             {alive ? (
@@ -137,7 +137,7 @@ export function ServicePane({ project, service, serviceKey, controls = true }: P
         </div>
       </div>
       {conflict && (
-        <div className="banner">
+        <div className="banner" role="alert">
           <span>
             Port {conflict.port} is in use by{" "}
             {conflict.pid != null ? (
@@ -178,7 +178,9 @@ export function ServicePane({ project, service, serviceKey, controls = true }: P
               }
             }}
           />
-          {!found && find !== "" && <span className="muted small">No match</span>}
+          <span className="muted small" role="status">
+            {!found && find !== "" ? "No match" : ""}
+          </span>
           <button className="icon-btn" aria-label="Previous match" title="Previous (⇧↩)" onClick={() => setFound(findInTerminal(serviceKey, find, "prev"))}>
             <span className="flip-up">
               <Icon name="chevron" size={10} />

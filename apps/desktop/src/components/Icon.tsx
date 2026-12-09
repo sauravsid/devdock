@@ -4,8 +4,8 @@ import {
   Archive, ArrowClockwise, Check, Copy, Plugs, QrCode, ShareNetwork, ArrowSquareOut, Bell, Book, Brain, Calendar, CaretRight, ChartBar, ChatCircle,
   Cloud, Code, Cpu, CreditCard, Database, DeviceMobile, DotsThree, Envelope, Eraser, FileText, Flask, Folder,
   GameController, Gear, GitBranch, Globe, HardDrives, Image, Lightning, Lock, MagnifyingGlass, MapPin, Package,
-  Play, Plus, Robot, Rocket, ShieldCheck, ShoppingCart, Stack, Stop, Storefront, TerminalWindow, Trash,
-  UploadSimple, Users, WebhooksLogo, Wrench, X, type Icon as PhosphorIcon,
+  Play, Plus, Robot, SidebarSimple, Rocket, ShieldCheck, ShoppingCart, Stack, Stop, Storefront, TerminalWindow, Trash,
+  UploadSimple, Users, WarningCircle, WebhooksLogo, Wrench, X, type Icon as PhosphorIcon,
 } from "@phosphor-icons/react";
 
 const icons = {
@@ -23,12 +23,14 @@ const icons = {
   trash: Trash,
   close: X,
   search: MagnifyingGlass,
+  sidebar: SidebarSimple,
   upload: UploadSimple,
   copy: Copy,
   check: Check,
   qr: QrCode,
   share: ShareNetwork,
   ports: Plugs,
+  warning: WarningCircle,
   // generic project / service icons
   globe: Globe,
   folder: Folder,

@@ -11,21 +11,24 @@
   --field: #171717;
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.15);
+  /* Form-control outlines: 3:1 against the panel (WCAG 1.4.11). */
+  --field-border: rgba(255, 255, 255, 0.35);
   --hover: rgba(255, 255, 255, 0.05);
   --selected: rgba(255, 255, 255, 0.1);
   --text: #ececec;
-  --fg-muted: #a1a1a1;
-  --faint: #6f6f6f;
+  /* Secondary text: 4.5:1 even on the sidebar material. One grey text tier; hierarchy comes from size and weight. */
+  --fg-muted: #ababab;
   --brand: #0a84ff;
-  --danger: #ff6961;
-  --green: #30d158;
-  --yellow: #ffd60a;
-  --orange: #ff9f0a;
-  --red: #ff453a;
-  --grey: #6f6f6f;
+  /* Accent behind white text; prefs.ts recomputes both for the chosen accent. */
+  --brand-fill: #0974e0;
+  /* Named by role. --danger covers both "failed/crashed" and destructive actions: one meaning, one red. */
+  --danger: #ff6a61;
+  --status-ok: #30d158;
+  --status-pending: #ffd60a;
+  --status-warn: #ff9f0a;
+  --status-idle: #7c7c7c;
   --radius: 8px;
   --tint: rgba(255, 255, 255, 0.02);
-  --wash: rgba(22, 22, 22, 0.55);
   --shadow: rgba(0, 0, 0, 0.5);
   color-scheme: dark;
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
@@ -43,21 +46,36 @@
   --field: #ffffff;
   --border: rgba(0, 0, 0, 0.09);
   --border-strong: rgba(0, 0, 0, 0.16);
+  --field-border: rgba(0, 0, 0, 0.45);
   --hover: rgba(0, 0, 0, 0.045);
   --selected: rgba(0, 0, 0, 0.08);
   --text: #1d1d1f;
-  --fg-muted: #6e6e73;
-  --faint: #a1a1a6;
-  --danger: #d70015;
-  --green: #28a745;
-  --yellow: #c99400;
-  --orange: #c76a00;
-  --red: #e0352b;
-  --grey: #a1a1a6;
+  --fg-muted: #5e5e63;
+  /* Also used as text (DNS states, setup checks), so 4.5:1 on panel and sheets. */
+  --danger: #d10014;
+  --status-ok: #1c7631;
+  --status-pending: #846100;
+  --status-warn: #9d5400;
+  --status-idle: #828286;
   --tint: rgba(0, 0, 0, 0.015);
-  --wash: rgba(246, 246, 246, 0.6);
   --shadow: rgba(0, 0, 0, 0.18);
   color-scheme: light;
+}
+
+/* macOS Increase Contrast: stronger edges and grey text, per appearance (after the light block, so it overrides both). */
+@media (prefers-contrast: more) {
+  :root {
+    --border: rgba(255, 255, 255, 0.22);
+    --border-strong: rgba(255, 255, 255, 0.4);
+    --field-border: rgba(255, 255, 255, 0.6);
+    --fg-muted: #c8c8c8;
+  }
+  :root[data-theme="light"] {
+    --border: rgba(0, 0, 0, 0.25);
+    --border-strong: rgba(0, 0, 0, 0.4);
+    --field-border: rgba(0, 0, 0, 0.65);
+    --fg-muted: #46464b;
+  }
 }
 
 * {
@@ -96,8 +114,7 @@ p {
 .app {
   display: flex;
   height: 100%;
-  /* Visible only where the vibrancy material isn't (effects off). */
-  background: var(--wash);
+  /* No background: the window's macOS sidebar material shows through here. Any fill on top hides the blur. */
 }
 
 .muted {
@@ -158,7 +175,7 @@ button:disabled {
   opacity: 0.45;
 }
 button.primary {
-  background: var(--brand);
+  background: var(--brand-fill);
   border-color: transparent;
   color: #fff;
   font-weight: 500;
@@ -223,7 +240,7 @@ button.link {
   padding: 0 10px;
 }
 .chip.on {
-  background: var(--brand);
+  background: var(--brand-fill);
   border-color: transparent;
   color: #fff;
 }
@@ -234,7 +251,7 @@ select {
   font: inherit;
   color: var(--text);
   background: var(--field);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--field-border);
   border-radius: 6px;
   padding: 5px 8px;
   width: 100%;
@@ -269,34 +286,35 @@ input[type="checkbox"] {
   height: 7px;
   border-radius: 50%;
   flex: none;
-  background: var(--grey);
+  background: var(--status-idle);
 }
 .dot-healthy,
 .dot-running {
-  background: var(--green);
+  background: var(--status-ok);
 }
 .dot-starting {
-  background: var(--yellow);
+  background: var(--status-pending);
   animation: pulse 1.2s ease-in-out infinite;
 }
 .dot-crashed {
-  background: var(--red);
+  background: var(--danger);
+  border-radius: 1.5px; /* square: failures differ by shape, not only color */
 }
 .dot-unhealthy {
-  background: var(--orange);
+  background: var(--status-warn);
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.85); /* diamond */
 }
 /* A task that finished with exit code 0. */
 .dot-done {
   background: transparent;
-  border: 1.5px solid var(--green);
+  border: 1.5px solid var(--status-ok);
 }
-/* New error output in a service you aren't looking at. */
+/* New error output in a service you aren't looking at: a warning glyph, so it doesn't read as a second status dot. */
 .error-badge {
   flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--red);
+  display: inline-flex;
+  color: var(--danger);
 }
 .pane-stats {
   flex: 0 1 auto;
@@ -310,16 +328,21 @@ input[type="checkbox"] {
 }
 .dot-exited {
   background: transparent;
-  border: 1.5px solid var(--grey);
+  border: 1.5px solid var(--status-idle);
 }
 @keyframes pulse {
   50% {
     opacity: 0.35;
   }
 }
+/* Reduce Motion: no pulsing, no sheet/popover zoom; state changes still show, just instantly. */
 @media (prefers-reduced-motion: reduce) {
-  .dot-starting {
-    animation: none;
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 .status-pill {
@@ -334,10 +357,10 @@ input[type="checkbox"] {
   background: var(--hover);
 }
 .status-crashed {
-  color: var(--red);
+  color: var(--danger);
 }
 .status-unhealthy {
-  color: var(--orange);
+  color: var(--status-warn);
 }
 
 /* ---------- icons ---------- */
@@ -365,7 +388,7 @@ input[type="checkbox"] {
   display: inline-flex;
   width: 12px;
   justify-content: center;
-  color: var(--faint);
+  color: var(--fg-muted);
 }
 .chevron.open svg {
   transform: rotate(90deg);
@@ -383,6 +406,25 @@ input[type="checkbox"] {
   height: 40px; /* room for the traffic lights */
   flex: none;
 }
+/* Show/hide sidebar, right of the traffic lights like Finder and Notes; fixed, so it stays put either way. */
+.sidebar-toggle {
+  position: fixed;
+  top: 8px;
+  left: 80px;
+  z-index: 5;
+}
+.app.sidebar-hidden .sidebar,
+.app.sidebar-hidden .sidebar-resizer {
+  display: none;
+}
+.app.sidebar-hidden .main {
+  margin-left: 8px;
+}
+/* With the sidebar gone, the pane's top-left sits under the traffic lights and the toggle. */
+.app.sidebar-hidden .pane-toolbar,
+.app.sidebar-hidden .error-banner {
+  padding-left: 108px;
+}
 .sidebar-header {
   display: flex;
   align-items: center;
@@ -390,7 +432,7 @@ input[type="checkbox"] {
   padding: 0 8px 4px 16px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--faint);
+  color: var(--fg-muted);
 }
 .sidebar-list {
   flex: 1;
@@ -462,7 +504,7 @@ input[type="checkbox"] {
   white-space: nowrap;
 }
 .service-port {
-  color: var(--faint);
+  color: var(--fg-muted);
   font-size: 11px;
 }
 .service-empty {
@@ -473,7 +515,7 @@ input[type="checkbox"] {
   text-align: left;
   background: none;
   border: none;
-  color: var(--faint);
+  color: var(--fg-muted);
   font-size: 12px;
 }
 .service-empty:hover {
@@ -486,16 +528,44 @@ input[type="checkbox"] {
 .row-actions {
   display: none;
 }
-.project-row:hover .row-actions,
-.service-row:hover .row-actions {
+.project-row:is(:hover, :focus-within) .row-actions,
+.service-row:is(:hover, :focus-within) .row-actions,
+.archived-row .row-actions {
   display: flex;
 }
-.service-row:hover .service-port {
+.service-row:is(:hover, :focus-within) .service-port {
   display: none;
 }
+/* Grey on the selection tint misses 4.5:1 in light mode. */
+.service-row.selected .service-port {
+  color: var(--text);
+}
 .row-actions .icon-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
+}
+/* The clickable part of a sidebar row or editor card: a real button, so it's in the Tab order. */
+.row-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.row-main:active {
+  filter: none;
+}
+.row-main:focus-visible {
+  outline-offset: -2px;
 }
 .archived {
   margin-top: 16px;
@@ -503,7 +573,7 @@ input[type="checkbox"] {
 .group-row {
   font-size: 11px;
   font-weight: 600;
-  color: var(--faint);
+  color: var(--fg-muted);
 }
 .group-row .count {
   font-weight: 400;
@@ -528,6 +598,7 @@ input[type="checkbox"] {
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-direction: column; /* error banner on top, then the pane */
   margin: 8px 8px 8px 0;
   background: var(--panel);
   border: 1px solid var(--border);
@@ -537,6 +608,7 @@ input[type="checkbox"] {
 .pane {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -561,7 +633,8 @@ input[type="checkbox"] {
 .pane-title > * {
   flex: none;
 }
-.pane-title strong {
+.pane-title .pane-name {
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   flex: 0 0 auto;
@@ -604,7 +677,7 @@ input[type="checkbox"] {
   white-space: nowrap;
 }
 .pane-command .prompt {
-  color: var(--faint);
+  color: var(--fg-muted);
 }
 .pane-actions {
   display: flex;
@@ -629,7 +702,7 @@ input[type="checkbox"] {
   background: var(--raised);
   border: 1px solid var(--border-strong);
   box-shadow: 0 6px 20px var(--shadow);
-  color: var(--faint);
+  color: var(--fg-muted);
 }
 .find-bar input {
   width: 200px;
@@ -678,7 +751,7 @@ input[type="checkbox"] {
   align-items: center;
   gap: 12px;
   padding: 8px 16px;
-  background: color-mix(in srgb, var(--red) 10%, var(--panel));
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel));
   border-bottom: 1px solid var(--border);
   font-size: 12px;
 }
@@ -686,19 +759,14 @@ input[type="checkbox"] {
   flex: 1;
 }
 
-.toast {
-  position: fixed;
-  left: calc(50% + 120px);
-  bottom: 20px;
-  transform: translateX(-50%);
-  max-width: 460px;
-  background: var(--raised);
-  border: 1px solid color-mix(in srgb, var(--red) 45%, transparent);
-  padding: 9px 14px;
-  border-radius: var(--radius);
-  font-size: 12px;
+/* Command errors: an inline banner at the top of the pane, like the port-conflict one (not a web toast). */
+.error-banner {
+  flex: none;
+  padding-right: 8px;
+}
+.error-banner > span {
   user-select: text;
-  box-shadow: 0 8px 24px var(--shadow);
+  -webkit-user-select: text;
 }
 
 .drop-overlay {
@@ -823,7 +891,7 @@ input[type="checkbox"] {
   font-weight: 500;
 }
 .hint {
-  color: var(--faint);
+  color: var(--fg-muted);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -854,7 +922,7 @@ input[type="checkbox"] {
   margin: 8px 0 10px;
 }
 .section-head .count {
-  color: var(--faint);
+  color: var(--fg-muted);
   font-weight: 400;
   margin-left: 4px;
 }
@@ -898,7 +966,7 @@ input[type="checkbox"] {
 .card-command {
   flex: 1;
   min-width: 0;
-  color: var(--faint);
+  color: var(--fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1005,7 +1073,7 @@ input[type="checkbox"] {
   padding: 0 8px;
   border-radius: 6px;
   background: var(--field);
-  color: var(--faint);
+  color: var(--fg-muted);
 }
 .search input {
   border: none;
@@ -1100,10 +1168,10 @@ input[type="checkbox"] {
   align-items: baseline;
 }
 .check-ok {
-  color: var(--green);
+  color: var(--status-ok);
 }
 .check-todo {
-  color: var(--yellow);
+  color: var(--status-pending);
 }
 .checklist .fix {
   grid-column: 2;
@@ -1131,10 +1199,10 @@ input[type="checkbox"] {
   white-space: nowrap;
 }
 .dns-ok {
-  color: var(--green);
+  color: var(--status-ok);
 }
 .dns-missing {
-  color: var(--yellow);
+  color: var(--status-pending);
 }
 .dns-elsewhere,
 .dns-unknown {
@@ -1190,7 +1258,7 @@ input[type="checkbox"] {
   height: 18px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--field-border);
 }
 .swatch.on {
   box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text);
@@ -1225,7 +1293,7 @@ kbd {
   line-height: 1.2;
 }
 .t-green {
-  color: var(--green);
+  color: var(--status-ok);
 }
 .t-blue {
   color: var(--brand);
@@ -1254,7 +1322,7 @@ kbd {
   min-width: 0;
   max-width: 120px;
   font: 11px/1 var(--font-mono, ui-monospace, monospace);
-  color: var(--faint);
+  color: var(--fg-muted);
 }
 .git-branch {
   overflow: hidden;
@@ -1266,7 +1334,7 @@ kbd {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--yellow, #e5a50a);
+  background: var(--fg-muted); /* not yellow: that's the "starting" status */
 }
 
 .dotenv {
@@ -1283,7 +1351,7 @@ kbd {
 }
 .dotenv-key.overridden {
   text-decoration: line-through;
-  color: var(--faint);
+  color: var(--fg-muted);
 }
 
 /* In a sidebar row the branch gives up space before the project name does. */
@@ -1356,7 +1424,7 @@ kbd {
 }
 .port-cmd {
   font-size: 11px;
-  color: var(--faint);
+  color: var(--fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1378,7 +1446,7 @@ kbd {
   font-size: 12px;
 }
 .error-text {
-  color: var(--red);
+  color: var(--danger);
 }
 .share-link {
   display: inline-flex;

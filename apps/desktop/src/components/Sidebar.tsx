@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { deleteProject, moveProject, setArchived, setTunnelMode } from "../lib/actions";
 import { api } from "../lib/api";
-import { popupMenu } from "../lib/menu";
+import { isMenuKey, popupMenu } from "../lib/menu";
 import { usePersisted } from "../lib/persisted";
 import { attempt, useStore } from "../lib/store";
 import { sizeFor } from "../lib/terminals";
@@ -9,7 +9,7 @@ import { isAlive, serviceKey, TUNNEL_KEY, type Project, type RuntimeInfo, type S
 import { EntityIcon } from "./EntityIcon";
 import { GitBadge } from "./GitBadge";
 import { Icon } from "./Icon";
-import { StatusDot } from "./StatusDot";
+import { StatusDot, statusLabel } from "./StatusDot";
 import { duration, usageLine } from "../lib/format";
 import { WorktreeSheet } from "./WorktreeSheet";
 
@@ -54,7 +54,7 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
   const size = () => (selected ? sizeFor(selected) : { cols: 120, rows: 32 });
   const status = (p: Project, s: Service) => runtime[serviceKey(p.id, s.id)]?.status ?? "stopped";
 
-  const projectMenu = (project: Project) => {
+  const projectMenu = (project: Project, anchor?: Element) => {
     const alive = project.services.some((s) => isAlive(status(project, s)));
     const i = active.indexOf(project);
     void popupMenu(
@@ -81,10 +81,11 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
             { text: "Archive", action: () => void setArchived(project, true) },
             { text: "Delete…", action: () => void deleteProject(project) },
           ],
+      anchor,
     );
   };
 
-  const serviceMenu = (project: Project, service: Service) => {
+  const serviceMenu = (project: Project, service: Service, anchor?: Element) => {
     const key = serviceKey(project.id, service.id);
     const alive = isAlive(status(project, service));
     onSelect(key);
@@ -99,7 +100,48 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
       { text: "Show saved logs", action: () => void attempt(() => api.openLogs(key)) },
       "-",
       { text: "Edit project…", action: () => onEdit(project) },
-    ]);
+    ], anchor);
+  };
+
+  const tunnelMenu = (anchor?: Element) =>
+    void popupMenu(
+      [
+        tunnelAlive
+          ? { text: "Stop tunnel", action: () => void setTunnelMode("off") }
+          : { text: "Start tunnel", action: () => void setTunnelMode("on") },
+        { text: tunnelMode === "auto" ? "✓ Automatic" : "Automatic", enabled: tunnelMode !== "auto", action: () => void setTunnelMode("auto") },
+        "-",
+        { text: "Tunnel settings…", action: onTunnelSettings },
+      ],
+      anchor,
+    );
+
+  // Type-ahead, like a native list: typing letters moves focus to the next row whose name starts with them.
+  const typed = useRef({ text: "", at: 0 });
+  const onTypeAhead = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key.length !== 1 || e.key === " " || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = typed.current;
+    const now = Date.now();
+    t.text = (now - t.at > 800 ? "" : t.text) + e.key.toLowerCase();
+    t.at = now;
+    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>(".row-main")];
+    const here = rows.indexOf(document.activeElement as HTMLElement);
+    // A first letter moves on from the current row; more letters refine it, so the current row may still match.
+    const from = t.text.length === 1 ? here + 1 : Math.max(here, 0);
+    const match = [...rows.slice(from), ...rows.slice(0, from)].find((r) =>
+      (r.getAttribute("aria-label") ?? r.textContent ?? "").trim().toLowerCase().startsWith(t.text),
+    );
+    if (match) {
+      e.preventDefault();
+      match.focus();
+    }
+  };
+
+  /** Shift+F10 / Menu key on a focused row opens its right-click menu. */
+  const onMenuKey = (open: (anchor: Element) => void) => (e: React.KeyboardEvent<HTMLElement>) => {
+    if (!isMenuKey(e)) return;
+    e.preventDefault();
+    open(e.currentTarget);
   };
 
   const onDragOver = (e: React.DragEvent, id: string) => {
@@ -121,7 +163,7 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
   };
 
   return (
-    <nav className="sidebar" aria-label="Projects">
+    <nav id="sidebar" className="sidebar" aria-label="Projects" onKeyDown={onTypeAhead}>
       <div className="sidebar-titlebar" data-tauri-drag-region />
       <div className="sidebar-header" data-tauri-drag-region>
         <span>Projects</span>
@@ -138,7 +180,9 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
       <div className="sidebar-list">
         {active.map((project) => {
           const isCollapsed = collapsed.includes(project.id);
-          const anyAlive = project.services.some((s) => isAlive(status(project, s)));
+          const up = project.services.filter((s) => isAlive(status(project, s))).length;
+          const anyAlive = up > 0;
+          const summary = `${statusLabel(projectStatus(project, runtime))}, ${up} of ${project.services.length} running`;
           const dropClass = drop?.id === project.id ? (drop.after ? " drop-after" : " drop-before") : "";
           return (
             <section
@@ -163,21 +207,32 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
                   e.preventDefault();
                   projectMenu(project);
                 }}
+                onKeyDown={onMenuKey((a) => projectMenu(project, a))}
                 title={project.path}
               >
-                <span className={`chevron${isCollapsed ? "" : " open"}`}>
-                  <Icon name="chevron" size={10} />
-                </span>
-                <EntityIcon icon={project.icon} name={project.name} size={16} />
-                <span className="project-name">{project.name}</span>
-                <GitBadge projectId={project.id} />
-                {isCollapsed && <StatusDot status={projectStatus(project, runtime)} />}
+                {/* The click bubbles to the row's toggle; the button makes it reachable by keyboard. */}
+                <button
+                  type="button"
+                  className="row-main"
+                  aria-expanded={!isCollapsed}
+                  aria-label={isCollapsed ? `${project.name}, ${summary}` : project.name}
+                >
+                  <span className={`chevron${isCollapsed ? "" : " open"}`}>
+                    <Icon name="chevron" size={10} />
+                  </span>
+                  <EntityIcon icon={project.icon} name={project.name} size={16} />
+                  <span className="project-name">{project.name}</span>
+                  <GitBadge projectId={project.id} />
+                  {isCollapsed && (
+<StatusDot status={projectStatus(project, runtime)} label={summary} />
+                  )}
+                </button>
                 <span className="row-actions">
                   {anyAlive ? (
                     <button
                       className="icon-btn"
                       title="Stop all"
-                      aria-label="Stop all"
+                      aria-label={`Stop all in ${project.name}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         void attempt(() => api.stopProject(project.id));
@@ -189,7 +244,7 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
                     <button
                       className="icon-btn"
                       title="Start servers (tasks like builds run only when you run them)"
-                      aria-label="Start servers"
+                      aria-label={`Start servers in ${project.name}`}
                       disabled={project.services.length === 0}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -202,10 +257,10 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
                   <button
                     className="icon-btn"
                     title="More"
-                    aria-label="More"
+                    aria-label={`More for ${project.name}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      projectMenu(project);
+                      projectMenu(project, e.currentTarget);
                     }}
                   >
                     <Icon name="more" />
@@ -223,23 +278,36 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
                     <div
                       key={service.id}
                       className={`service-row${selected === key ? " selected" : ""}`}
-                      aria-current={selected === key ? "true" : undefined}
                       title={isAlive(st) ? usageLine(stats[key], runtime[key]) || undefined : undefined}
                       onClick={() => onSelect(key)}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         serviceMenu(project, service);
                       }}
+                      onKeyDown={onMenuKey((a) => serviceMenu(project, service, a))}
                     >
-                      <StatusDot status={st} task={task} />
-                      {service.icon && <EntityIcon icon={service.icon} name={service.name} size={14} />}
-                      <span className="service-name">{service.name}</span>
-                      {errors[key] && <span className="error-badge" role="img" aria-label="New error output" />}
-                      {task ? (
-                        !isAlive(st) && took != null && st !== "stopped" ? <span className="service-port">{duration(took)}</span> : null
-                      ) : service.port ? (
-                        <span className="service-port">{service.port}</span>
-                      ) : null}
+                      <button
+                        type="button"
+                        className="row-main"
+                        aria-current={selected === key ? "true" : undefined}
+                        aria-label={[service.name, statusLabel(st, task), !task && service.port && `port ${service.port}`, errors[key] && "new error output"]
+                          .filter(Boolean)
+                          .join(", ")}
+                      >
+                        <StatusDot status={st} task={task} />
+                        {service.icon && <EntityIcon icon={service.icon} name={service.name} size={14} />}
+                        <span className="service-name">{service.name}</span>
+                        {errors[key] && (
+                          <span className="error-badge" role="img" aria-label="New error output" title="New error output">
+                            <Icon name="warning" size={12} />
+                          </span>
+                        )}
+                        {task ? (
+                          !isAlive(st) && took != null && st !== "stopped" ? <span className="service-port">{duration(took)}</span> : null
+                        ) : service.port ? (
+                          <span className="service-port">{service.port}</span>
+                        ) : null}
+                      </button>
                       <span className="row-actions">
                         {isAlive(st) ? (
                           <button
@@ -288,12 +356,20 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
 
         {archived.length > 0 && (
           <section className="archived">
-            <div className="group-row" onClick={() => setArchiveOpen(!archiveOpen)}>
-              <span className={`chevron${archiveOpen ? " open" : ""}`}>
-                <Icon name="chevron" size={10} />
-              </span>
-              <span>Archived</span>
-              <span className="count">{archived.length}</span>
+            <div className="group-row">
+              <button
+                type="button"
+                className="row-main"
+                aria-expanded={archiveOpen}
+                aria-label={`Archived projects, ${archived.length}`}
+                onClick={() => setArchiveOpen(!archiveOpen)}
+              >
+                <span className={`chevron${archiveOpen ? " open" : ""}`}>
+                  <Icon name="chevron" size={10} />
+                </span>
+                <span>Archived</span>
+                <span className="count">{archived.length}</span>
+              </button>
             </div>
             {archiveOpen &&
               archived.map((project) => (
@@ -305,6 +381,7 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
                     e.preventDefault();
                     projectMenu(project);
                   }}
+                  onKeyDown={onMenuKey((a) => projectMenu(project, a))}
                   onDoubleClick={() => void setArchived(project, false)}
                 >
                   <EntityIcon icon={project.icon} name={project.name} size={16} />
@@ -313,10 +390,10 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
                     <button
                       className="icon-btn"
                       title="More"
-                      aria-label="More"
+                      aria-label={`More for ${project.name}`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        projectMenu(project);
+                        projectMenu(project, e.currentTarget);
                       }}
                     >
                       <Icon name="more" />
@@ -334,15 +411,17 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
           title="Everything listening on a port, with one-click public links"
           onClick={() => onSelect(PORTS_KEY)}
         >
-          <span className="row-icon">
-            <Icon name="ports" />
-          </span>
-          <span className="service-name">Ports</span>
-          {sharedCount > 0 && (
-            <span className="badge" title={`${sharedCount} public link${sharedCount > 1 ? "s" : ""} open`}>
-              {sharedCount} shared
+          <button type="button" className="row-main" aria-current={selected === PORTS_KEY ? "true" : undefined}>
+            <span className="row-icon">
+              <Icon name="ports" />
             </span>
-          )}
+            <span className="service-name">Ports</span>
+            {sharedCount > 0 && (
+              <span className="badge" title={`${sharedCount} public link${sharedCount > 1 ? "s" : ""} open`}>
+                {sharedCount} shared
+              </span>
+            )}
+          </button>
         </div>
         <div
           className={`service-row${selected === TUNNEL_KEY ? " selected" : ""}`}
@@ -350,29 +429,36 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
             tunnelMode === "auto"
               ? "Automatic: starts with a public service, stops after the last one."
               : tunnelMode === "on"
-                ? "Kept running by hand. Right-click › Automatic to hand it back."
-                : "Kept stopped by hand. Right-click › Automatic to hand it back."
+                ? "Kept running by hand. Set it back to Automatic from the right-click menu or Settings › Tunnel."
+                : "Kept stopped by hand. Set it back to Automatic from the right-click menu or Settings › Tunnel."
           }
           onClick={() => onSelect(TUNNEL_KEY)}
           onContextMenu={(e) => {
             e.preventDefault();
-            void popupMenu([
-              tunnelAlive
-                ? { text: "Stop tunnel", action: () => void setTunnelMode("off") }
-                : { text: "Start tunnel", action: () => void setTunnelMode("on") },
-              { text: tunnelMode === "auto" ? "✓ Automatic" : "Automatic", enabled: tunnelMode !== "auto", action: () => void setTunnelMode("auto") },
-              "-",
-              { text: "Tunnel settings…", action: onTunnelSettings },
-            ]);
+            tunnelMenu();
           }}
+          onKeyDown={onMenuKey(tunnelMenu)}
         >
-          <span className="row-icon">
-            <Icon name="globe" />
-          </span>
-          <span className="service-name">Tunnel</span>
-          <span className="service-port">{tunnelName}</span>
-          <StatusDot status={runtime[TUNNEL_KEY]?.status ?? "stopped"} />
-          {tunnelMode !== "auto" && <span className="badge">{tunnelMode === "on" ? "On" : "Off"}</span>}
+          <button
+            type="button"
+            className="row-main"
+            aria-current={selected === TUNNEL_KEY ? "true" : undefined}
+            aria-label={[
+              `Tunnel ${tunnelName}`,
+              statusLabel(runtime[TUNNEL_KEY]?.status ?? "stopped"),
+              tunnelMode !== "auto" && `kept ${tunnelMode} by hand`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          >
+            <span className="row-icon">
+              <Icon name="globe" />
+            </span>
+            <span className="service-name">Tunnel</span>
+            <span className="service-port">{tunnelName}</span>
+            <StatusDot status={runtime[TUNNEL_KEY]?.status ?? "stopped"} />
+            {tunnelMode !== "auto" && <span className="badge">{tunnelMode === "on" ? "On" : "Off"}</span>}
+          </button>
           <span className="row-actions">
             <button
               className="icon-btn"

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { setTunnelMode } from "../lib/actions";
 import { api } from "../lib/api";
+import { arrowSelect } from "../lib/keys";
 import { attempt, store, useStore } from "../lib/store";
 import { isAlive, TUNNEL_KEY, type HostDns, type TunnelMode, type TunnelSetup } from "../lib/types";
 
@@ -97,9 +98,16 @@ export function TunnelSettings() {
               On and Off hold until you switch back or relaunch devdock.
             </div>
           </div>
-          <div className="segmented" role="radiogroup" aria-labelledby="t-mode">
+          <div className="segmented" role="radiogroup" aria-labelledby="t-mode" onKeyDown={arrowSelect}>
             {MODES.map((m) => (
-              <button key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? "on" : ""} onClick={() => void setTunnelMode(m.id)}>
+              <button
+                key={m.id}
+                role="radio"
+                aria-checked={mode === m.id}
+                tabIndex={mode === m.id ? 0 : -1}
+                className={mode === m.id ? "on" : ""}
+                onClick={() => void setTunnelMode(m.id)}
+              >
                 {m.label}
               </button>
             ))}
@@ -177,6 +185,7 @@ export function TunnelSettings() {
               <div className="inline-form">
                 <input
                   type="password"
+                  aria-label="Cloudflare API token"
                   autoComplete="off"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}

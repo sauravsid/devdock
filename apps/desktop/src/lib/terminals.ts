@@ -49,6 +49,7 @@ export async function applyTerminalPrefs() {
     term.options.fontFamily = font.css;
     term.options.fontSize = getPrefs().termFontSize;
     term.options.lineHeight = getPrefs().termLineHeight;
+    term.options.screenReaderMode = getPrefs().termScreenReader;
     try {
       fit.fit();
     } catch {
@@ -83,6 +84,7 @@ function create(key: string): Entry {
     macOptionIsMeta: true,
     allowProposedApi: false,
     theme: currentTermTheme(),
+    screenReaderMode: getPrefs().termScreenReader,
   });
   const fit = new FitAddon();
   term.loadAddon(fit);

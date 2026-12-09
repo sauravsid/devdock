@@ -3,10 +3,12 @@
   color-scheme: light;
   --page: #ececee;
   --ink: #1d1d1f;
-  --muted: #6e6e73;
-  --faint: #a1a1a6;
+  --muted: #5e5e63;
+  --faint: #67676a;
   --line: rgba(0, 0, 0, 0.1);
   --blue: #0a84ff;
+  /* Blue behind white text, 4.5:1 (the app's --brand-fill for the blue accent). */
+  --blue-fill: #0974e0;
   --blue-ink: #0066d6;
   /* window replica = the app's light theme */
   --panel: #ffffff;
@@ -14,10 +16,10 @@
   --sidebar: rgba(236, 236, 238, 0.9);
   --w-border: rgba(0, 0, 0, 0.09);
   --w-selected: rgba(0, 0, 0, 0.08);
-  --green: #28a745;
-  --yellow: #c99400;
-  --red: #e0352b;
-  --grey: #a1a1a6;
+  --green: #24963e;
+  --yellow: #a97c00;
+  --red: #c32e25;
+  --grey: #828286;
   --term: #ffffff;
   --term-ink: #1d1d1f;
   --term-dim: #8e8e93;
@@ -34,8 +36,8 @@
     color-scheme: dark;
     --page: #141414;
     --ink: #ececec;
-    --muted: #a1a1a1;
-    --faint: #6f6f6f;
+    --muted: #ababab;
+    --faint: #9c9c9c;
     --line: rgba(255, 255, 255, 0.1);
     --blue-ink: #4aa3ff;
     --panel: #1e1e1e;
@@ -45,8 +47,8 @@
     --w-selected: rgba(255, 255, 255, 0.1);
     --green: #30d158;
     --yellow: #ffd60a;
-    --red: #ff453a;
-    --grey: #6f6f6f;
+    --red: #ff6a61;
+    --grey: #7c7c7c;
     --term: #1e1e1e;
     --term-ink: #e6e6e6;
     --term-dim: #7f848e;
@@ -192,12 +194,12 @@ main > section,
   background: var(--panel);
 }
 .button.primary {
-  background: var(--blue);
+  background: var(--blue-fill);
   border-color: transparent;
   color: #fff;
 }
 .button.primary:hover {
-  background: #0077ed;
+  background: #0868cc;
 }
 
 /* ---------- the window replica ---------- */
@@ -323,6 +325,7 @@ main > section,
 }
 .dot[data-state="crashed"] {
   background: var(--red);
+  border-radius: 1.5px; /* square, as in the app: failures differ by shape, not only color */
 }
 .w-main {
   display: flex;

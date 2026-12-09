@@ -67,7 +67,7 @@ export function EntityIcon({ icon, name, size = 16 }: { icon?: string | null; na
     );
   }
   return (
-    <span className="entity-icon letter" style={{ ...box, fontSize: Math.round(size * 0.62) }}>
+    <span className="entity-icon letter" aria-hidden style={{ ...box, fontSize: Math.round(size * 0.62) }}>
       {(name.trim()[0] ?? "?").toUpperCase()}
     </span>
   );
