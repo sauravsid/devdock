@@ -406,6 +406,25 @@ input[type="checkbox"] {
   height: 40px; /* room for the traffic lights */
   flex: none;
 }
+/* Show/hide sidebar, right of the traffic lights like Finder and Notes; fixed, so it stays put either way. */
+.sidebar-toggle {
+  position: fixed;
+  top: 8px;
+  left: 80px;
+  z-index: 5;
+}
+.app.sidebar-hidden .sidebar,
+.app.sidebar-hidden .sidebar-resizer {
+  display: none;
+}
+.app.sidebar-hidden .main {
+  margin-left: 8px;
+}
+/* With the sidebar gone, the pane's top-left sits under the traffic lights and the toggle. */
+.app.sidebar-hidden .pane-toolbar,
+.app.sidebar-hidden .error-banner {
+  padding-left: 108px;
+}
 .sidebar-header {
   display: flex;
   align-items: center;

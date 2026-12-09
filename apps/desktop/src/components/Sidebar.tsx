@@ -163,7 +163,7 @@ export function Sidebar({ selected, onSelect, onAdd, onEdit, onTunnelSettings, o
   };
 
   return (
-    <nav className="sidebar" aria-label="Projects" onKeyDown={onTypeAhead}>
+    <nav id="sidebar" className="sidebar" aria-label="Projects" onKeyDown={onTypeAhead}>
       <div className="sidebar-titlebar" data-tauri-drag-region />
       <div className="sidebar-header" data-tauri-drag-region>
         <span>Projects</span>

@@ -23,6 +23,8 @@ const tunnelService: Service = { id: "tunnel", name: "tunnel", command: "cloudfl
 
 export function App() {
   const [sidebarW, setSidebarW] = usePersisted("sidebarWidth", 240);
+  const [sidebarHidden, setSidebarHidden] = usePersisted("sidebarHidden", false);
+  const toggleSidebar = () => setSidebarHidden(!sidebarHidden);
   const projects = useStore((s) => s.config.projects);
   const loaded = useStore((s) => s.loaded);
   const error = useStore((s) => s.error);
@@ -52,10 +54,15 @@ export function App() {
     if (!current && !portsOpen && all.length > 1) setSelected(all[0].key);
   }, [current, all.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keyboard: ⌘N add, ⌘, settings, ⌘↩ start, ⌘R restart, ⌘. stop, ⌘K clear, ⌘↑/⌘↓ move. (Sheets handle Escape themselves.)
+  // Keyboard: ⌃⌘S sidebar, ⌘N add, ⌘, settings, ⌘↩ start, ⌘R restart, ⌘. stop, ⌘K clear, ⌘↑/⌘↓ move. (Sheets handle Escape themselves.)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const sheetOpen = !!editing || tunnelOpen;
+      // ⌃⌘S: macOS's standard Show/Hide Sidebar shortcut.
+      if (e.metaKey && e.ctrlKey && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        return toggleSidebar();
+      }
       if (!e.metaKey || e.altKey || e.ctrlKey) return;
       const run = (fn: () => void) => {
         e.preventDefault();
@@ -106,7 +113,20 @@ export function App() {
   }, [error, errorSticky, holdError]);
 
   return (
-    <div className="app" style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
+    <div
+      className={`app${sidebarHidden ? " sidebar-hidden" : ""}`}
+      style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}
+    >
+      <button
+        className="icon-btn sidebar-toggle"
+        aria-label={sidebarHidden ? "Show sidebar" : "Hide sidebar"}
+        aria-expanded={!sidebarHidden}
+        aria-controls="sidebar"
+        title={`${sidebarHidden ? "Show" : "Hide"} Sidebar (⌃⌘S)`}
+        onClick={toggleSidebar}
+      >
+        <Icon name="sidebar" />
+      </button>
       <Sidebar
         selected={portsOpen ? PORTS_KEY : (current?.key ?? null)}
         onSelect={setSelected}
