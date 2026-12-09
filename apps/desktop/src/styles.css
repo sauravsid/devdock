@@ -1,0 +1,1402 @@
+/* devdock: neutral, native-first macOS look.
+   - The window background is the OS sidebar material (vibrancy, tauri.conf.json); the main
+     pane is an opaque panel inset on it.
+   - Plain grays plus one accent (macOS system blue). Color only where it means something:
+     status, primary action, errors.
+   - System font at 13px (the macOS control size), default cursor, chrome isn't selectable. */
+
+:root {
+  --panel: #1e1e1e;
+  --raised: #2b2b2b;
+  --field: #171717;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --hover: rgba(255, 255, 255, 0.05);
+  --selected: rgba(255, 255, 255, 0.1);
+  --text: #ececec;
+  --fg-muted: #a1a1a1;
+  --faint: #6f6f6f;
+  --brand: #0a84ff;
+  --danger: #ff6961;
+  --green: #30d158;
+  --yellow: #ffd60a;
+  --orange: #ff9f0a;
+  --red: #ff453a;
+  --grey: #6f6f6f;
+  --radius: 8px;
+  --tint: rgba(255, 255, 255, 0.02);
+  --wash: rgba(22, 22, 22, 0.55);
+  --shadow: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  --ui-size: 13px;
+  font: var(--ui-size) / 1.45 var(--font-ui);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Light: same structure, macOS light values. The accent is set inline from Settings. */
+:root[data-theme="light"] {
+  --panel: #ffffff;
+  --raised: #f2f2f4;
+  --field: #ffffff;
+  --border: rgba(0, 0, 0, 0.09);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --hover: rgba(0, 0, 0, 0.045);
+  --selected: rgba(0, 0, 0, 0.08);
+  --text: #1d1d1f;
+  --fg-muted: #6e6e73;
+  --faint: #a1a1a6;
+  --danger: #d70015;
+  --green: #28a745;
+  --yellow: #c99400;
+  --orange: #c76a00;
+  --red: #e0352b;
+  --grey: #a1a1a6;
+  --tint: rgba(0, 0, 0, 0.015);
+  --wash: rgba(246, 246, 246, 0.6);
+  --shadow: rgba(0, 0, 0, 0.18);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  background: transparent;
+}
+
+input,
+textarea,
+code,
+pre {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+.app {
+  display: flex;
+  height: 100%;
+  /* Visible only where the vibrancy material isn't (effects off). */
+  background: var(--wash);
+}
+
+.muted {
+  color: var(--fg-muted);
+}
+.small {
+  font-size: 12px;
+}
+.mono,
+code {
+  font-family: "SF Mono", ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+.spacer {
+  flex: 1;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.count,
+.badge,
+.service-port {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+/* ---------- controls ---------- */
+/* Plain elements only: shadcn components carry data-slot and style themselves. */
+
+button:where(:not([data-slot])) {
+  font: inherit;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 10px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+/* Native push buttons don't light up on hover; they darken while pressed. */
+button:where(:not([data-slot])):active:not(:disabled) {
+  filter: brightness(0.82);
+}
+button:disabled {
+  opacity: 0.45;
+}
+button.primary {
+  background: var(--brand);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 500;
+}
+button.danger,
+.icon-btn.danger:hover {
+  color: var(--danger);
+}
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  height: auto;
+  color: var(--brand);
+}
+.icon-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--fg-muted);
+}
+/* Borderless toolbar buttons do tint on hover in macOS. */
+.icon-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.pill {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+/* Toolbar pills shrink with an ellipsis instead of spilling into each other. */
+.pane-links .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+.pill-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pill:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.chip {
+  height: 24px;
+  border-radius: 12px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+.chip.on {
+  background: var(--brand);
+  border-color: transparent;
+  color: #fff;
+}
+
+input:where(:not([data-slot])),
+textarea,
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 5px 8px;
+  width: 100%;
+  outline: none;
+}
+input.mono,
+textarea.mono {
+  font-size: 12px;
+}
+input:where(:not([data-slot])):focus,
+textarea:focus,
+select:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent);
+}
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+textarea {
+  resize: vertical;
+}
+input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--brand);
+  margin: 0;
+}
+
+/* ---------- status ---------- */
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--grey);
+}
+.dot-healthy,
+.dot-running {
+  background: var(--green);
+}
+.dot-starting {
+  background: var(--yellow);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.dot-crashed {
+  background: var(--red);
+}
+.dot-unhealthy {
+  background: var(--orange);
+}
+/* A task that finished with exit code 0. */
+.dot-done {
+  background: transparent;
+  border: 1.5px solid var(--green);
+}
+/* New error output in a service you aren't looking at. */
+.error-badge {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.pane-stats {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dot-exited {
+  background: transparent;
+  border: 1.5px solid var(--grey);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot-starting {
+    animation: none;
+  }
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--fg-muted);
+  background: var(--hover);
+}
+.status-crashed {
+  color: var(--red);
+}
+.status-unhealthy {
+  color: var(--orange);
+}
+
+/* ---------- icons ---------- */
+
+.entity-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-muted);
+}
+.entity-icon img {
+  display: block;
+  object-fit: contain;
+}
+.entity-icon.letter {
+  border-radius: 4px;
+  background: var(--raised);
+  color: var(--fg-muted);
+  font-weight: 600;
+  line-height: 1;
+}
+.chevron {
+  flex: none;
+  display: inline-flex;
+  width: 12px;
+  justify-content: center;
+  color: var(--faint);
+}
+.chevron.open svg {
+  transform: rotate(90deg);
+}
+
+/* ---------- sidebar (on the vibrancy material) ---------- */
+
+.sidebar {
+  width: var(--sidebar-w, 240px);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-titlebar {
+  height: 40px; /* room for the traffic lights */
+  flex: none;
+}
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 4px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+.sidebar-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 12px;
+}
+.project {
+  position: relative;
+  border-radius: var(--radius);
+}
+.project + .project {
+  margin-top: 4px;
+}
+.project.dragging {
+  opacity: 0.4;
+}
+.project.drop-before::before,
+.project.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--brand);
+}
+.project.drop-before::before {
+  top: -3px;
+}
+.project.drop-after::after {
+  bottom: -3px;
+}
+.project-row,
+.service-row,
+.group-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 4px 0 6px;
+  border-radius: 6px;
+}
+.project-name {
+  font-weight: 600;
+  /* Never squeezed by the branch; only very long names truncate. */
+  flex: 0 0 auto;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.service-row {
+  padding-left: 26px;
+}
+.project-row:hover,
+.service-row:hover,
+.group-row:hover {
+  background: var(--hover);
+}
+.service-row.selected {
+  background: var(--selected);
+}
+.service-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.service-port {
+  color: var(--faint);
+  font-size: 11px;
+}
+.service-empty {
+  display: block;
+  width: 100%;
+  height: 26px;
+  padding: 0 0 0 26px;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--faint);
+  font-size: 12px;
+}
+.service-empty:hover {
+  color: var(--text);
+}
+.row-icon {
+  display: inline-flex;
+  color: var(--fg-muted);
+}
+.row-actions {
+  display: none;
+}
+.project-row:hover .row-actions,
+.service-row:hover .row-actions {
+  display: flex;
+}
+.service-row:hover .service-port {
+  display: none;
+}
+.row-actions .icon-btn {
+  width: 22px;
+  height: 22px;
+}
+.archived {
+  margin-top: 16px;
+}
+.group-row {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+.group-row .count {
+  font-weight: 400;
+}
+.archived-row {
+  padding-left: 26px;
+  color: var(--fg-muted);
+}
+.archived-row .project-name {
+  font-weight: 400;
+}
+.sidebar-footer {
+  padding: 6px 8px 10px;
+}
+.sidebar-footer .service-row {
+  padding-left: 6px;
+}
+
+/* ---------- main pane ---------- */
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  margin: 8px 8px 8px 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pane-toolbar {
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 16px;
+}
+/* Narrow window: the service name and link pills truncate; the buttons never shrink. */
+.pane-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+.pane-title > * {
+  flex: none;
+}
+.pane-title strong {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 0 0 auto;
+  max-width: 220px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pane-title > .muted,
+.pane-title > .git-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pane-links {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+/* Second row: the command on the left, localhost / public URL pills on the right. */
+.pane-subbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 22px;
+  padding: 0 10px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.pane-command {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane-command .prompt {
+  color: var(--faint);
+}
+.pane-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: auto;
+}
+.pane {
+  position: relative;
+}
+.find-bar {
+  position: absolute;
+  top: 84px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--radius);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 6px 20px var(--shadow);
+  color: var(--faint);
+}
+.find-bar input {
+  width: 200px;
+  height: 24px;
+  padding: 2px 6px;
+}
+.flip-up svg {
+  transform: rotate(-90deg);
+}
+.flip-down svg {
+  transform: rotate(90deg);
+}
+.terminal-host {
+  background: var(--term-bg, transparent);
+  flex: 1;
+  min-height: 0;
+  padding: 8px 0 4px 14px;
+}
+.xterm-host {
+  height: 100%;
+  user-select: text;
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 24px;
+}
+.empty h1 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.empty p {
+  max-width: 320px;
+  margin: 0 0 10px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--red) 10%, var(--panel));
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.banner span {
+  flex: 1;
+}
+
+.toast {
+  position: fixed;
+  left: calc(50% + 120px);
+  bottom: 20px;
+  transform: translateX(-50%);
+  max-width: 460px;
+  background: var(--raised);
+  border: 1px solid color-mix(in srgb, var(--red) 45%, transparent);
+  padding: 9px 14px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  user-select: text;
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.drop-overlay {
+  position: fixed;
+  inset: 8px;
+  border: 2px dashed var(--brand);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* ---------- sheets (editor, tunnel, leftovers) ---------- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+}
+/* Every sheet: header row, scrolling body, optional footer. Positioned like a macOS sheet. */
+.sheet {
+  position: fixed;
+  top: 40px;
+  left: 50%;
+  /* `translate`, not `transform`: the shadcn enter animation animates transform. */
+  translate: -50% 0;
+  width: min(640px, calc(100vw - 48px));
+  max-width: none;
+  max-height: calc(100vh - 64px);
+  padding: 0;
+  gap: 0;
+  font-size: var(--ui-size);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 24px 64px var(--shadow);
+}
+.sheet:focus {
+  outline: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.sheet h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+.sheet h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+.sheet label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin-bottom: 10px;
+}
+.sheet-footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 14px 0 22px;
+}
+.sheet-head h2 {
+  margin: 0;
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 22px 8px;
+}
+.sheet .sheet-footer {
+  margin: 0;
+  padding: 12px 22px 16px;
+  border-top: 1px solid var(--border);
+}
+.identity {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding-bottom: 6px;
+}
+.identity-fields {
+  flex: 1;
+  min-width: 0;
+}
+.field,
+.sheet label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin-bottom: 12px;
+}
+.field > span:first-child {
+  font-weight: 500;
+}
+.hint {
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.hint code {
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.hint .link {
+  font-size: 11px;
+}
+.field-error {
+  color: var(--danger);
+  font-size: 11px;
+}
+.input-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.input-group input {
+  flex: 1;
+  min-width: 0;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 10px;
+}
+.section-head .count {
+  color: var(--faint);
+  font-weight: 400;
+  margin-left: 4px;
+}
+.scripts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.empty-note {
+  margin: 0 0 12px;
+}
+.service-cards {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.service-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--tint);
+}
+.service-card.invalid {
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 6px 0 10px;
+}
+.card-name {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.card-command {
+  flex: 1;
+  min-width: 0;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--hover);
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+.card-tools {
+  display: flex;
+}
+.card-tools .icon-btn:first-child svg {
+  transform: rotate(-90deg);
+}
+.card-tools .icon-btn.flip svg {
+  transform: rotate(90deg);
+}
+.card-body {
+  padding: 12px 14px 2px 30px;
+  border-top: 1px solid var(--border);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+}
+.form-grid .wide {
+  grid-column: 1 / -1;
+}
+.deps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sheet label.toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: var(--text);
+}
+
+/* Icon picker popover */
+.icon-well {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  padding: 0;
+  background: var(--raised);
+  border-radius: var(--radius);
+}
+.input-group .icon-well {
+  border-radius: 6px;
+  height: 28px;
+  width: 28px !important;
+}
+.popover {
+  width: 300px;
+  gap: 0;
+  font-size: var(--ui-size);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px var(--shadow);
+  padding: 8px;
+}
+.popover-head {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--field);
+}
+.segmented button {
+  height: 22px;
+  border: none;
+  background: none;
+  color: var(--fg-muted);
+  border-radius: 5px;
+  font-size: 12px;
+}
+.segmented button.on {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--faint);
+}
+.search input {
+  border: none;
+  background: none;
+  padding: 3px 0;
+}
+.search input:focus {
+  box-shadow: none;
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.icon-grid button {
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  color: var(--fg-muted);
+}
+.icon-grid button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.icon-grid button.on {
+  border-color: var(--brand);
+  color: var(--text);
+}
+.popover-foot {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* Leftovers sheet */
+.service-form {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 12px 8px;
+  margin: 0 0 10px;
+}
+.procs {
+  margin: 8px 0;
+  padding: 8px;
+  background: var(--field);
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ---------- tunnel settings ---------- */
+
+.settings-section {
+  border-top: 1px solid var(--border);
+  padding: 14px 0 4px;
+}
+.settings-section:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.settings-section > header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.settings-section > header h3 {
+  flex: 1;
+}
+.lead {
+  margin: -8px 0 14px;
+}
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.checklist li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: 6px;
+  align-items: baseline;
+}
+.check-ok {
+  color: var(--green);
+}
+.check-todo {
+  color: var(--yellow);
+}
+.checklist .fix {
+  grid-column: 2;
+  margin-top: 2px;
+}
+.hosts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.hosts td {
+  padding: 6px 4px;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+.hosts tr:first-child td {
+  border-top: none;
+}
+.hosts .host {
+  font-family: "SF Mono", ui-monospace, Menlo, monospace;
+  user-select: text;
+}
+.hosts .action {
+  text-align: right;
+  white-space: nowrap;
+}
+.dns-ok {
+  color: var(--green);
+}
+.dns-missing {
+  color: var(--yellow);
+}
+.dns-elsewhere,
+.dns-unknown {
+  color: var(--danger);
+}
+.inline-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.inline-form input {
+  flex: 1;
+}
+
+/* ---------- settings ---------- */
+
+.settings .sheet-head {
+  padding-left: 14px;
+}
+.segmented [role="tab"] {
+  height: 22px;
+  border: none;
+  background: none;
+  color: var(--fg-muted);
+  border-radius: 5px;
+  font-size: 12px;
+}
+.segmented [role="tab"][data-state="active"] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.settings .settings-section:first-of-type {
+  padding-top: 4px;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.setting:last-child {
+  border-bottom: none;
+}
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+.swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+}
+.swatch.on {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.stepper button {
+  width: 26px;
+  padding: 0;
+}
+.stepper span {
+  min-width: 36px;
+  text-align: center;
+}
+kbd {
+  font: 12px -apple-system, sans-serif;
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--raised);
+}
+.term-preview {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  line-height: 1.2;
+}
+.t-green {
+  color: var(--green);
+}
+.t-blue {
+  color: var(--brand);
+}
+.settings .lead {
+  margin: 4px 0 14px;
+}
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 200px;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  min-width: 32px;
+  text-align: right;
+}
+
+/* ---------- git ---------- */
+.git-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 120px;
+  font: 11px/1 var(--font-mono, ui-monospace, monospace);
+  color: var(--faint);
+}
+.git-branch {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.git-dirty {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yellow, #e5a50a);
+}
+
+.dotenv {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.dotenv-key {
+  display: inline-block;
+  margin: 0 6px 2px 0;
+  color: var(--fg-muted);
+}
+.dotenv-key.overridden {
+  text-decoration: line-through;
+  color: var(--faint);
+}
+
+/* In a sidebar row the branch gives up space before the project name does. */
+.project-row .git-badge {
+  flex: 0 1 auto;
+  min-width: 6px;
+  margin-left: auto;
+}
+.project-row .project-name + * {
+  margin-left: auto;
+}
+
+/* Drag handle on the sidebar's right edge (see App.tsx). */
+.sidebar-resizer {
+  flex: none;
+  width: 6px;
+  margin: 0 -3px;
+  position: relative;
+  z-index: 2;
+  cursor: col-resize;
+}
+.sidebar-resizer:hover,
+.sidebar-resizer:focus-visible,
+.sidebar-resizer.dragging {
+  outline: none;
+  background: linear-gradient(to right, transparent 2px, var(--brand) 2px, var(--brand) 4px, transparent 4px);
+}
+
+/* ---------- ports view + share links ---------- */
+
+.ports-pane .pane-toolbar .search {
+  flex: 0 1 220px;
+  height: 26px;
+}
+.ports-pane label.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.ports-list {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 8px;
+}
+.port-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.port-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.port-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.port-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.port-cmd {
+  font-size: 11px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.port-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ports-note {
+  padding: 8px 16px 12px;
+  margin: 0;
+}
+.small-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  font-size: 12px;
+}
+.error-text {
+  color: var(--red);
+}
+.share-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.qr-popover {
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.qr svg {
+  display: block;
+  width: 180px;
+  height: 180px;
+  background: #fff;
+  border-radius: 6px;
+}

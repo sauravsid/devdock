@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "desktop-ui", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@devdock/desktop", "dev"], "port": 1420 },
+    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@devdock/web", "dev"], "port": 4321 }
+  ]
+}

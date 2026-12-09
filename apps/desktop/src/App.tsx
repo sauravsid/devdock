@@ -1,0 +1,156 @@
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Leftovers } from "./components/Leftovers";
+import { Settings, type SettingsTab } from "./components/Settings";
+import { ProjectEditor } from "./components/ProjectEditor";
+import { ServicePane } from "./components/ServicePane";
+import { PortsPane } from "./components/PortsPane";
+import { Sidebar } from "./components/Sidebar";
+import { SidebarResizer } from "./components/SidebarResizer";
+import { api } from "./lib/api";
+import { attempt, store, useStore } from "./lib/store";
+import { usePersisted } from "./lib/persisted";
+import { usePrefs } from "./lib/prefs";
+import { applyTerminalPrefs, clearTerminal, sizeFor } from "./lib/terminals";
+import { isAlive, PORTS_KEY, serviceKey, TUNNEL_KEY, type Project, type Service } from "./lib/types";
+
+type Editing = { project: Project | null; path?: string } | null;
+
+// The tunnel isn't a configured service; this lets ServicePane show its log.
+const tunnelProject: Project = { id: "devdock", name: "devdock", path: "", services: [] };
+const tunnelService: Service = { id: "tunnel", name: "tunnel", command: "cloudflared tunnel run", env: {}, dependsOn: [] };
+
+export function App() {
+  const [sidebarW, setSidebarW] = usePersisted("sidebarWidth", 240);
+  const projects = useStore((s) => s.config.projects);
+  const loaded = useStore((s) => s.loaded);
+  const error = useStore((s) => s.error);
+  const errorSticky = useStore((s) => s.errorSticky);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [settings, setSettings] = useState<SettingsTab | null>(null);
+  const tunnelOpen = settings !== null;
+  const setTunnelOpen = (open: boolean) => setSettings(open ? "tunnel" : null);
+  const prefs = usePrefs();
+  useEffect(() => void applyTerminalPrefs(), [prefs]);
+  const [dropping, setDropping] = useState(false);
+
+  // Selectable rows, in sidebar order: active projects' services, then the tunnel.
+  const all = [
+    ...projects
+      .filter((p) => !p.archived)
+      .flatMap((p) => p.services.map((s) => ({ project: p, service: s, key: serviceKey(p.id, s.id) }))),
+    { project: tunnelProject, service: tunnelService, key: TUNNEL_KEY },
+  ];
+  const current = all.find((x) => x.key === selected) ?? null;
+  const portsOpen = selected === PORTS_KEY;
+  useEffect(() => store.setSelected(portsOpen ? PORTS_KEY : (current?.key ?? null)), [current?.key, portsOpen]);
+  useEffect(() => {
+    if (!current && !portsOpen && all.length > 1) setSelected(all[0].key);
+  }, [current, all.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keyboard: ⌘N add, ⌘, settings, ⌘↩ start, ⌘R restart, ⌘. stop, ⌘K clear, ⌘↑/⌘↓ move. (Sheets handle Escape themselves.)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const sheetOpen = !!editing || tunnelOpen;
+      if (!e.metaKey || e.altKey || e.ctrlKey) return;
+      const run = (fn: () => void) => {
+        e.preventDefault();
+        fn();
+      };
+      if (e.key === "n") return run(() => setEditing({ project: null }));
+      if (e.key === ",") return run(() => setSettings("general"));
+      if (sheetOpen || !current) return;
+      const { project, service, key } = current;
+      const controls = key !== TUNNEL_KEY;
+      const alive = isAlive(store.get().runtime[key]?.status);
+      if (e.key === "Enter" && controls && !alive)
+        return run(() => void attempt(() => api.startService(project.id, service.id, sizeFor(key))));
+      if (e.key === "r" && controls && alive)
+        return run(() => void attempt(() => api.restartService(project.id, service.id, sizeFor(key))));
+      if (e.key === "." && controls && alive) return run(() => void attempt(() => api.stopService(project.id, service.id)));
+      if (e.key === "k") return run(() => clearTerminal(key));
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        const i = all.findIndex((x) => x.key === key);
+        const next = all[i + (e.key === "ArrowUp" ? -1 : 1)];
+        if (next) run(() => setSelected(next.key));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // Drop a folder on the window to add it as a project.
+  useEffect(() => {
+    const off = getCurrentWebview().onDragDropEvent(({ payload }) => {
+      if (payload.type === "enter") setDropping(payload.paths.length > 0);
+      else if (payload.type === "leave") setDropping(false);
+      else if (payload.type === "drop") {
+        setDropping(false);
+        if (payload.paths[0]) setEditing({ project: null, path: payload.paths[0] });
+      }
+    });
+    return () => void off.then((f) => f());
+  }, []);
+
+  useEffect(() => {
+    if (!error || errorSticky) return;
+    const t = setTimeout(() => store.setError(null), 6000);
+    return () => clearTimeout(t);
+  }, [error, errorSticky]);
+
+  return (
+    <div className="app" style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
+      <Sidebar
+        selected={portsOpen ? PORTS_KEY : (current?.key ?? null)}
+        onSelect={setSelected}
+        onAdd={() => setEditing({ project: null })}
+        onEdit={(project) => setEditing({ project })}
+        onTunnelSettings={() => setTunnelOpen(true)}
+        onSettings={() => setSettings("general")}
+      />
+
+      <SidebarResizer width={sidebarW} onWidth={setSidebarW} />
+
+      <main className="main">
+        {portsOpen ? (
+          <PortsPane />
+        ) : current && current.key !== TUNNEL_KEY ? (
+          <ServicePane key={current.key} project={current.project} service={current.service} serviceKey={current.key} />
+        ) : current && projects.some((p) => !p.archived) ? (
+          <ServicePane key={current.key} project={current.project} service={current.service} serviceKey={current.key} controls={false} />
+        ) : (
+          <div className="empty" data-tauri-drag-region>
+            {loaded && (
+              <>
+                <h1>No projects yet</h1>
+                <p className="muted">Drop a project folder here, or add one. devdock reads its package.json scripts.</p>
+                <button className="primary" onClick={() => setEditing({ project: null })}>
+                  Add project
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </main>
+
+      {dropping && (
+        <div className="drop-overlay">
+          <span>Drop folder to add a project</span>
+        </div>
+      )}
+
+      {error && (
+        <div className="toast" role="alert" title="Click to dismiss" onClick={() => store.setError(null)}>
+          {error}
+        </div>
+      )}
+
+      {loaded && <Leftovers />}
+
+      {settings && <Settings tab={settings} onTab={setSettings} onClose={() => setSettings(null)} />}
+
+      {editing && <ProjectEditor initial={editing.project} initialPath={editing.path} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}

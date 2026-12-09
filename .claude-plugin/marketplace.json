@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "devdock",
+  "owner": {
+    "name": "Saurav"
+  },
+  "description": "devdock for Claude Code: drive your local dev servers from Claude.",
+  "plugins": [
+    {
+      "name": "devdock",
+      "source": "./plugin",
+      "description": "See and drive the dev servers running in devdock from Claude Code."
+    }
+  ]
+}

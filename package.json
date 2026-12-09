@@ -1,0 +1,14 @@
+{
+  "name": "devdock-monorepo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @devdock/desktop tauri dev",
+    "build": "pnpm --filter @devdock/desktop tauri build --bundles app",
+    "web": "pnpm --filter @devdock/web dev",
+    "mcp:build": "pnpm --filter @devdock/mcp build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test && cd apps/desktop/src-tauri && cargo test",
+    "install:app": "osascript -e 'tell application \"devdock\" to quit' && sleep 2 && ditto apps/desktop/src-tauri/target/release/bundle/macos/devdock.app /Applications/devdock.app && open -a /Applications/devdock.app"
+  }
+}

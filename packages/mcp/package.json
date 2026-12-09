@@ -1,0 +1,24 @@
+{
+  "name": "@devdock/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server that lets Claude (or any MCP client) see and drive devdock",
+  "type": "module",
+  "bin": {
+    "devdock-mcp": "../../plugin/server/devdock-mcp.mjs"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=esm --minify --outfile=../../plugin/server/devdock-mcp.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
