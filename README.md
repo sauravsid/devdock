@@ -2,6 +2,8 @@
 
 Run each project's dev services (web, api, workers, tunnel) in real terminals, from one window and the macOS menu bar. Nothing is written into your project repos; config lives in `~/Library/Application Support/dev.saurav.devdock/projects.json`.
 
+![devdock starting a project's web, api and worker services, each in its own terminal](docs/demo.gif)
+
 ## Download
 
 [Download for Apple Silicon Macs](https://github.com/sauravsid/devdock/releases/latest/download/devdock-macos-arm64.zip), unzip, and move `devdock.app` to Applications. It isn't signed by Apple, so clear the download flag once:
