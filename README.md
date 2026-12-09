@@ -6,11 +6,19 @@ Run each project's dev services (web, api, workers, tunnel) in real terminals, f
 
 ## Download
 
-[Download for Apple Silicon Macs](https://github.com/sauravsid/devdock/releases/latest/download/devdock-macos-arm64.zip), unzip, and move `devdock.app` to Applications. It isn't signed by Apple, so clear the download flag once:
+With [Homebrew](https://brew.sh) on an Apple Silicon Mac:
+
+```bash
+brew install --cask sauravsid/tap/devdock
+```
+
+Or [download for Apple Silicon Macs](https://github.com/sauravsid/devdock/releases/latest/download/devdock-macos-arm64.zip), unzip, and move `devdock.app` to Applications. It isn't signed by Apple, so clear the download flag once:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/devdock.app
 ```
+
+devdock checks for updates itself and offers to install them (Update and Relaunch).
 
 Intel Mac, or want the latest `main`? Build it from source (below).
 
@@ -44,6 +52,8 @@ The build isn't signed by Apple; the first time, macOS asks before opening it.
 pnpm release 0.2.0       # sets the version everywhere, rebuilds the MCP bundle, commits, tags v0.2.0
 git push --follow-tags   # the Release workflow builds devdock.app and publishes the GitHub release
 ```
+
+The release also carries a signed update archive and `latest.json`, which installed copies check for updates. The workflow signs it with the `TAURI_SIGNING_PRIVATE_KEY` repo secret (an empty `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` is fine for a key without a password); its public half is `plugins.updater.pubkey` in `tauri.conf.json`. Keep a backup of the private key: without it, existing installs can't verify any future update. The Homebrew cask in [sauravsid/homebrew-tap](https://github.com/sauravsid/homebrew-tap) always points at the latest release, so it needs no change per release.
 
 Versions follow semver. The landing page deploys to GitHub Pages on every push to `main` that touches `apps/web`.
 

@@ -742,6 +742,9 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        // In-app updates from GitHub releases (see the Release workflow); relaunch after installing.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         // Remembers window size and position across launches.
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(

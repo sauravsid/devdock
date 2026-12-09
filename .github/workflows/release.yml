@@ -30,7 +30,15 @@ jobs:
           [ "$app" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME but tauri.conf.json says $app"; exit 1; }
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build # ad-hoc signed .app (bundle.macOS.signingIdentity "-")
+      # Ad-hoc signed .app (bundle.macOS.signingIdentity "-"), plus the update archive signed with
+      # the updater key (its public half is plugins.updater.pubkey in tauri.conf.json).
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || { echo "Set the TAURI_SIGNING_PRIVATE_KEY secret (see README > Releasing)"; exit 1; }
+          pnpm --filter @devdock/desktop tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":true}}'
 
       - name: Zip the app
         run: |
@@ -38,9 +46,22 @@ jobs:
           ditto -c -k --keepParent apps/desktop/src-tauri/target/release/bundle/macos/devdock.app devdock-macos-arm64.zip
           shasum -a 256 devdock-macos-arm64.zip > devdock-macos-arm64.zip.sha256
 
+      # The app checks releases/latest/download/latest.json for a newer version.
+      - name: Update manifest
+        run: |
+          bundle=apps/desktop/src-tauri/target/release/bundle/macos
+          cp "$bundle/devdock.app.tar.gz" devdock-macos-arm64.app.tar.gz
+          jq -n \
+            --arg version "${GITHUB_REF_NAME#v}" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg sig "$(cat "$bundle/devdock.app.tar.gz.sig")" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/devdock-macos-arm64.app.tar.gz" \
+            '{version: $version, pub_date: $date, platforms: {"darwin-aarch64": {signature: $sig, url: $url}}}' > latest.json
+
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" devdock-macos-arm64.zip devdock-macos-arm64.zip.sha256 \
+            devdock-macos-arm64.app.tar.gz latest.json \
             --title "devdock $GITHUB_REF_NAME" --generate-notes
