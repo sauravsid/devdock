@@ -1,0 +1,27 @@
+name: Bug
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the service command if it's about running a service.
+  - type: input
+    id: versions
+    attributes:
+      label: macOS version, devdock commit or version
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Saved logs live in ~/Library/Logs/dev.saurav.devdock/. Remove anything secret.
+      render: text

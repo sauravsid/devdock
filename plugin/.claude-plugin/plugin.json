@@ -3,6 +3,15 @@
   "name": "devdock",
   "version": "0.1.0",
   "description": "See and drive the dev servers running in devdock: status, start/stop/restart, terminal output and the Cloudflare tunnel.",
-  "author": { "name": "Saurav" },
-  "keywords": ["dev-server", "terminal", "cloudflare-tunnel", "macos"]
+  "author": {
+    "name": "Saurav"
+  },
+  "keywords": [
+    "dev-server",
+    "terminal",
+    "cloudflare-tunnel",
+    "macos"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/sauravsid/devdock"
 }

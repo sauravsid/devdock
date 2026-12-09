@@ -1,0 +1,55 @@
+# devdock
+
+Run each project's dev services (web, api, workers, tunnel) in real terminals, from one window and the macOS menu bar. Nothing is written into your project repos; config lives in `~/Library/Application Support/dev.saurav.devdock/projects.json`.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `apps/desktop` | The Mac app (Tauri v2: React UI in `src/`, Rust in `src-tauri/`) |
+| `apps/web` | Landing page |
+| `packages/mcp` | MCP server that lets Claude Code see and drive devdock |
+| `plugin` | Claude Code plugin: the MCP server plus a skill |
+
+## Build and install
+
+```bash
+# once
+xcode-select --install
+curl https://sh.rustup.rs -sSf | sh
+pnpm install
+
+pnpm dev          # run the app with hot reload
+pnpm build        # build devdock.app
+pnpm install:app  # quit devdock (stops its services), copy to /Applications, reopen
+```
+
+The build isn't signed by Apple; the first time, macOS asks before opening it.
+
+## Use it from Claude Code
+
+In Claude Code, from anywhere:
+
+```
+/plugin marketplace add /path/to/devdock
+/plugin install devdock@devdock
+```
+
+Claude gets `devdock_status`, `devdock_start`, `devdock_stop`, `devdock_restart`, `devdock_logs`, `devdock_tunnel`, `devdock_ports`, `devdock_share` and `devdock_unshare`, plus a skill telling it to use your running servers instead of starting its own. The tools reach the app through a Unix socket in the app's config folder that only your user can open; devdock must be running.
+
+Other MCP clients can run the server directly: `node plugin/server/devdock-mcp.mjs` (stdio).
+
+## Landing page
+
+```bash
+pnpm web          # http://localhost:4321
+pnpm --filter @devdock/web build   # static files in apps/web/dist
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # macOS only: the app uses BSD ps/lsof and getsid, and its tests kill real processes.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      # tauri::generate_context! needs the built frontend before cargo test can compile.
+      - run: pnpm --filter @devdock/desktop build
+      - name: MCP bundle is up to date
+        run: |
+          pnpm mcp:build
+          git diff --exit-code plugin/server || { echo "Run pnpm mcp:build and commit plugin/server/devdock-mcp.mjs"; exit 1; }
+      - run: pnpm test

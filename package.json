@@ -1,5 +1,6 @@
 {
   "name": "devdock-monorepo",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,5 +11,9 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test && cd apps/desktop/src-tauri && cargo test",
     "install:app": "osascript -e 'tell application \"devdock\" to quit' && sleep 2 && ditto apps/desktop/src-tauri/target/release/bundle/macos/devdock.app /Applications/devdock.app && open -a /Applications/devdock.app"
+  },
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=24"
   }
 }
