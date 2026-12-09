@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["apps/web/**", ".github/workflows/web.yml"]
+    paths: ["apps/web/**", "apps/desktop/src-tauri/tauri.conf.json", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:
@@ -29,8 +29,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter @devdock/web
-      # Relative base so the same build works at /devdock/ on github.io and on a custom domain.
-      - run: pnpm --filter @devdock/web build --base ./
+      - run: pnpm --filter @devdock/web build # base path is set in apps/web/astro.config.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist

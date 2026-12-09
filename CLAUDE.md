@@ -5,7 +5,7 @@ macOS Tauri v2 app (React + TS + Vite frontend, Rust backend) that runs each pro
 pnpm monorepo:
 
 - `apps/desktop`: the Tauri app (`src/`, `src-tauri/`)
-- `apps/web`: landing page (plain Vite + TS, no framework; port 4321). Hero is an HTML replica of the app window, kept in sync with the app's tokens by hand.
+- `apps/web`: landing page (Astro, one static page in `src/pages/index.astro`; dev at localhost:4321/devdock/, base path in `astro.config.mjs`). Hero is an HTML replica of the app window (`src/scripts/demo.ts` plays the boot), kept in sync with the app's tokens by hand. The download button's version is read from `tauri.conf.json` at build time.
 - `packages/mcp`: MCP server (stdio, @modelcontextprotocol/sdk). Talks to the app over the control socket; esbuild bundles it into `plugin/server/devdock-mcp.mjs` (committed build output, so the plugin works without node_modules). Rebuild with `pnpm mcp:build` after changing it.
 - `plugin/`: Claude Code plugin (`.mcp.json` + `skills/devdock/SKILL.md`); `.claude-plugin/marketplace.json` at the root makes the repo a local marketplace. Check with `claude plugin validate plugin --strict`.
 

@@ -52,7 +52,7 @@ Versions follow semver. The landing page deploys to GitHub Pages on every push t
 In Claude Code, from anywhere:
 
 ```
-/plugin marketplace add /path/to/devdock
+/plugin marketplace add sauravsid/devdock
 /plugin install devdock@devdock
 ```
 
@@ -63,8 +63,8 @@ Other MCP clients can run the server directly: `node plugin/server/devdock-mcp.m
 ## Landing page
 
 ```bash
-pnpm web          # http://localhost:4321
-pnpm --filter @devdock/web build   # static files in apps/web/dist
+pnpm web          # http://localhost:4321/devdock/
+pnpm --filter @devdock/web build   # static Astro build in apps/web/dist
 ```
 
 ## Contributing

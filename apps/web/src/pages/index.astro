@@ -1,0 +1,251 @@
+---
+import "../styles/site.css";
+import tauri from "../../../desktop/src-tauri/tauri.conf.json";
+
+const repo = "https://github.com/sauravsid/devdock";
+const download = `${repo}/releases/latest/download/devdock-macos-arm64.zip`;
+const version = tauri.version;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const title = "devdock: all your dev servers in one Mac window";
+const description =
+  "A Mac app that runs each project's dev servers in real terminals, shows which ones are listening, and shares them through a Cloudflare tunnel.";
+const ogImage = new URL(`${base}/og.png`, Astro.site).href;
+
+const groups = [
+  {
+    id: "run",
+    name: "Run",
+    lead: "Start a whole project with one click, the way you'd start it by hand.",
+    items: [
+      ["Real terminals", "Each service runs in its own terminal with your login shell, so nvm, colors and keys like Vite's r and q work."],
+      ["Starts in order", "A service can wait for others to be listening first, so the web app never boots against an API that isn't up."],
+      ["Tasks run once", "Migrations and builds run to the end and tell you when they finish. Servers keep running."],
+      ["Branches side by side", "Open a branch in a git worktree as its own project, on shifted ports, and run it next to main."],
+      ["Quit means stop", "⌘Q stops every process each service started. Leftovers from a crash are listed on the next launch, never killed silently."],
+    ],
+  },
+  {
+    id: "see",
+    name: "See",
+    lead: "Know what's actually up, not just what you started.",
+    items: [
+      ["Listening, not just running", "A service turns green once its port accepts connections, or once a health URL answers. A crash in the background sends a notification."],
+      ["Port conflicts explained", "If something already holds the port, devdock names the process and its command, with a button to stop it."],
+      ["Everything listening", "The Ports view lists every port open on your Mac and which project owns it."],
+      ["Logs that stay", "The last five runs of each service are saved to disk, colors included."],
+    ],
+  },
+  {
+    id: "share",
+    name: "Share",
+    lead: "Put a local server on a public URL when someone else needs to see it.",
+    items: [
+      ["Your own domain", "One Cloudflare tunnel serves every project. Give a service a hostname and devdock writes the ingress and the DNS record, and runs the tunnel only while it's needed."],
+      ["A link without a domain", "Share any service or port through a Cloudflare quick tunnel or ngrok, and copy the link from the menu bar."],
+    ],
+  },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="canonical" href={new URL(`${base}/`, Astro.site).href} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-head">
+      <a class="wordmark" href={`${base}/`}>
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"
+          ><rect x="1.5" y="3" width="17" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"></rect><path
+            d="M5.5 8l2.5 2-2.5 2M10 12.5h4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path></svg
+        >
+        devdock
+      </a>
+      <nav aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#claude">Claude Code</a>
+        <a href="#install">Install</a>
+        <a href={repo}>GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <h1>All your dev servers in one Mac window.</h1>
+        <div class="hero-side">
+          <p class="lede">
+            devdock runs each project's web app, API and workers in their own terminals, shows which ones are really listening, and puts one
+            on a public URL when you need to share it.
+          </p>
+          <p class="actions">
+            <a class="button primary" href={download}>Download v{version} for Apple Silicon</a>
+            <a class="button" href={repo}>View on GitHub</a>
+          </p>
+        </div>
+      </section>
+
+      <figure class="demo">
+        <div class="window">
+          <aside class="w-sidebar">
+            <div class="w-traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="w-heading">Projects</div>
+            <div class="w-project">
+              <span class="w-chev" aria-hidden="true"></span>
+              <strong>atlas</strong>
+              <span class="w-branch">main</span>
+            </div>
+            <ul class="w-services" aria-label="atlas services">
+              <li><button data-svc="api"><span class="dot" data-for="api"></span>api<span class="w-port">4000</span></button></li>
+              <li><button data-svc="web" aria-pressed="true"><span class="dot" data-for="web"></span>web<span class="w-port">5173</span></button></li>
+              <li><button data-svc="worker"><span class="dot" data-for="worker"></span>worker</button></li>
+            </ul>
+            <div class="w-project">
+              <span class="w-chev" aria-hidden="true"></span>
+              <strong>blog</strong>
+              <span class="w-branch">drafts</span>
+            </div>
+            <ul class="w-services" aria-label="blog services">
+              <li><button data-svc="blog"><span class="dot" data-for="blog"></span>astro<span class="w-port">4321</span></button></li>
+            </ul>
+            <div class="w-tunnel"><span class="dot" data-for="tunnel"></span>Tunnel</div>
+          </aside>
+          <section class="w-main" aria-label="Service terminal">
+            <div class="w-toolbar">
+              <strong id="w-title">web</strong>
+              <span class="w-muted">atlas</span>
+              <span class="w-pill"><span class="dot" id="w-dot"></span><span id="w-status">Stopped</span></span>
+              <span class="w-spacer"></span>
+              <button class="w-btn" id="w-restart" type="button">Restart</button>
+            </div>
+            <div class="w-subbar">
+              <code id="w-cmd">$ pnpm --filter web dev</code>
+              <span class="w-links" id="w-links"></span>
+            </div>
+            <pre class="w-term" id="w-term"></pre>
+          </section>
+        </div>
+        <figcaption>
+          <p>A sample project starting. The web app waits for the API to listen before it boots. Click a service to see its terminal.</p>
+          <ul class="key" aria-label="What the dots mean">
+            <li><span class="dot"></span>Stopped</li>
+            <li><span class="dot" data-state="starting"></span>Starting</li>
+            <li><span class="dot" data-state="healthy"></span>Port answers</li>
+            <li><span class="dot" data-state="crashed"></span>Crashed</li>
+          </ul>
+        </figcaption>
+      </figure>
+
+      <section class="features" id="features" aria-labelledby="features-h">
+        <h2 id="features-h">What it does</h2>
+        {
+          groups.map((g) => (
+            <div class="group" aria-labelledby={`${g.id}-h`}>
+              <div class="group-head">
+                <h3 id={`${g.id}-h`}>{g.name}</h3>
+                <p>{g.lead}</p>
+              </div>
+              <dl>
+                {g.items.map(([term, text]) => (
+                  <div>
+                    <dt>{term}</dt>
+                    <dd>{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))
+        }
+        <p class="aside">devdock never writes into your repos. Projects live in the app, and services can be imported from <code>package.json</code> or a Docker Compose file.</p>
+      </section>
+
+      <section class="claude" id="claude" aria-labelledby="claude-h">
+        <div class="claude-copy">
+          <h2 id="claude-h">Your servers, visible to Claude Code</h2>
+          <p>
+            The devdock plugin gives Claude Code tools to list your services, read their output, and start, stop or restart them. Claude debugs
+            the server you already have running instead of starting a second one on the same port.
+          </p>
+          <pre class="snippet"><code>/plugin marketplace add sauravsid/devdock
+/plugin install devdock@devdock</code></pre>
+          <p class="note">
+            The tools reach the app over a socket only your Mac user can open. Logs can hold secrets, so the plugin tells Claude to read them only
+            when a task needs it.
+          </p>
+        </div>
+        <pre class="transcript" aria-label="Example Claude Code session"><span class="t-user">&gt; signing up returns a 500, can you look?</span>
+
+<span class="t-tool">devdock_logs</span> <span class="t-dim">atlas / api, filter "error"</span>
+<span class="t-dim">  status: healthy</span>
+<span class="t-dim">  [api] error: column "email_verified" does not exist</span>
+
+The signup query reads a column the migration never added.
+Added <span class="t-file">migrations/0042_email_verified.sql</span> and ran it.
+
+<span class="t-tool">devdock_restart</span> <span class="t-dim">atlas / api</span>
+<span class="t-dim">  api: healthy on http://localhost:4000</span>
+
+Signup returns 201 now.</pre>
+      </section>
+
+      <section class="install" id="install" aria-labelledby="install-h">
+        <h2 id="install-h">Install</h2>
+        <div class="install-main">
+          <p>Download the app, unzip it and move it to Applications. It isn't signed by Apple, so clear the download flag once before you open it:</p>
+          <pre class="snippet"><code>xattr -dr com.apple.quarantine /Applications/devdock.app</code></pre>
+          <p class="actions">
+            <a class="button primary" href={download}>Download v{version} for Apple Silicon</a>
+            <a class="button" href={`${repo}/releases`}>All releases</a>
+          </p>
+        </div>
+        <details class="source">
+          <summary>Build from source (also for Intel Macs)</summary>
+          <ol>
+            <li>
+              <h3>Install the tools</h3>
+              <pre class="snippet"><code>xcode-select --install
+curl https://sh.rustup.rs -sSf | sh
+npm install -g pnpm</code></pre>
+            </li>
+            <li>
+              <h3>Build the app</h3>
+              <pre class="snippet"><code>git clone {repo}.git
+cd devdock && pnpm install
+pnpm build</code></pre>
+            </li>
+            <li>
+              <h3>Move it to Applications</h3>
+              <pre class="snippet"><code>pnpm install:app</code></pre>
+              <p>This copies it to <code>/Applications</code> and opens it.</p>
+            </li>
+          </ol>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <p>No account and no telemetry. Your projects stay in <code>~/Library/Application Support</code>.</p>
+      <p><a href={repo}>Source on GitHub</a>, MIT licensed.</p>
+    </footer>
+
+    <script>
+      import "../scripts/demo.ts";
+    </script>
+  </body>
+</html>
