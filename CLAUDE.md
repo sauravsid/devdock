@@ -44,5 +44,5 @@ pnpm monorepo:
 
 ## Commands (from the repo root)
 
-pnpm install · pnpm dev (Tauri dev) · pnpm web (landing page) · pnpm typecheck · pnpm test (MCP tests + cargo test) · pnpm mcp:build
+pnpm install · pnpm dev (Tauri dev) · pnpm web (landing page) · pnpm typecheck · pnpm test (MCP tests + cargo test) · pnpm mcp:build · pnpm release <x.y.z> (bump everywhere, commit, tag; push the tag to publish a GitHub release)
 Release: `pnpm build` (ad-hoc signed via bundle.macOS.signingIdentity "-"), then `pnpm install:app` (quits devdock, copies to /Applications, reopens; quitting stops running services). Quit the installed app before `pnpm dev`: both use the same config dir (a dev build leaves the control socket to the installed app if it's running).

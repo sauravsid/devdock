@@ -29,7 +29,7 @@
           them on a public URL through a Cloudflare tunnel when you need to share one.
         </p>
         <p class="actions">
-          <a class="button primary" href="#install">Build it for your Mac</a>
+          <a class="button primary" href="https://github.com/sauravsid/devdock/releases/latest/download/devdock-macos-arm64.zip">Download for Mac</a>
           <a class="button" href="#claude">Use it from Claude Code</a>
         </p>
       </section>
@@ -146,8 +146,10 @@ Signup returns 201 now.</pre>
       </section>
 
       <section class="install" id="install" aria-labelledby="install-h">
-        <h2 id="install-h">Build it for your Mac</h2>
-        <p>devdock is a personal project: macOS only, built from source, not signed by Apple.</p>
+        <h2 id="install-h">Install</h2>
+        <p><a href="https://github.com/sauravsid/devdock/releases/latest/download/devdock-macos-arm64.zip">Download devdock</a> for Apple Silicon Macs, unzip it and move it to Applications. It isn't signed by Apple, so clear the download flag once before opening it:</p>
+        <pre class="snippet"><code>xattr -dr com.apple.quarantine /Applications/devdock.app</code></pre>
+        <p>Or build it from source (also works on Intel Macs):</p>
         <ol>
           <li>
             <h3>Install the tools</h3>

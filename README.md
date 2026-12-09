@@ -2,6 +2,16 @@
 
 Run each project's dev services (web, api, workers, tunnel) in real terminals, from one window and the macOS menu bar. Nothing is written into your project repos; config lives in `~/Library/Application Support/dev.saurav.devdock/projects.json`.
 
+## Download
+
+[Download for Apple Silicon Macs](https://github.com/sauravsid/devdock/releases/latest/download/devdock-macos-arm64.zip), unzip, and move `devdock.app` to Applications. It isn't signed by Apple, so clear the download flag once:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/devdock.app
+```
+
+Intel Mac, or want the latest `main`? Build it from source (below).
+
 ## Layout
 
 | Path | What |
@@ -25,6 +35,15 @@ pnpm install:app  # quit devdock (stops its services), copy to /Applications, re
 ```
 
 The build isn't signed by Apple; the first time, macOS asks before opening it.
+
+## Releasing
+
+```bash
+pnpm release 0.2.0       # sets the version everywhere, rebuilds the MCP bundle, commits, tags v0.2.0
+git push --follow-tags   # the Release workflow builds devdock.app and publishes the GitHub release
+```
+
+Versions follow semver. The landing page deploys to GitHub Pages on every push to `main` that touches `apps/web`.
 
 ## Use it from Claude Code
 
