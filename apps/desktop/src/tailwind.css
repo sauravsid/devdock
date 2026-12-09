@@ -57,7 +57,7 @@
     --card-foreground: var(--text);
     --popover: var(--raised);
     --popover-foreground: var(--text);
-    --primary: var(--brand);
+    --primary: var(--brand-fill);
     --primary-foreground: #ffffff;
     --secondary: var(--raised);
     --secondary-foreground: var(--text);
@@ -66,13 +66,13 @@
     --accent: var(--selected);
     --accent-foreground: var(--text);
     --destructive: var(--danger);
-    --input: var(--border-strong);
+    --input: var(--field-border);
     --ring: var(--brand);
     --chart-1: var(--brand);
-    --chart-2: var(--green);
-    --chart-3: var(--yellow);
-    --chart-4: var(--red);
-    --chart-5: var(--grey);
+    --chart-2: var(--status-ok);
+    --chart-3: var(--status-pending);
+    --chart-4: var(--danger);
+    --chart-5: var(--status-idle);
     --sidebar: transparent;
     --sidebar-foreground: var(--text);
     --sidebar-primary: var(--brand);

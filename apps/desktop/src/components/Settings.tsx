@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Choice } from "./Choice";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { arrowSelect } from "../lib/keys";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ACCENTS, setPrefs, usePrefs, type ThemePref } from "../lib/prefs";
 import { TERM_FONTS, TERM_THEMES, UI_FONTS } from "../lib/termThemes";
@@ -76,25 +78,26 @@ export function Settings({ tab, onTab, onClose }: Props) {
         <div className="sheet-body">
           <TabsContent value="general" className="settings-section">
             <Setting label="Appearance" hint="System follows macOS, including the sidebar material." id="s-theme">
-              <div className="segmented" role="radiogroup" aria-labelledby="s-theme">
+              <div className="segmented" role="radiogroup" aria-labelledby="s-theme" onKeyDown={arrowSelect}>
                 {THEMES.map((t) => (
-                  <button key={t.id} role="radio" aria-checked={prefs.theme === t.id} className={prefs.theme === t.id ? "on" : ""} onClick={() => setPrefs({ theme: t.id })}>
+                  <button key={t.id} role="radio" aria-checked={prefs.theme === t.id} tabIndex={prefs.theme === t.id ? 0 : -1} className={prefs.theme === t.id ? "on" : ""} onClick={() => setPrefs({ theme: t.id })}>
                     {t.label}
                   </button>
                 ))}
               </div>
             </Setting>
-            <Setting label="Accent color" hint="Buttons, focus rings and selection markers." id="s-accent">
-              <div className="swatches" role="radiogroup" aria-labelledby="s-accent">
+            <Setting label="Accent color" hint="Buttons, focus rings and selection markers. System follows macOS." id="s-accent">
+              <div className="swatches" role="radiogroup" aria-labelledby="s-accent" onKeyDown={arrowSelect}>
                 {ACCENTS.map((a) => (
                   <button
                     key={a.value}
                     role="radio"
                     aria-checked={prefs.accent === a.value}
+                    tabIndex={prefs.accent === a.value ? 0 : -1}
                     aria-label={a.name}
                     title={a.name}
                     className={`swatch${prefs.accent === a.value ? " on" : ""}`}
-                    style={{ background: a.value }}
+                    style={{ background: a.swatch ?? a.value }}
                     onClick={() => setPrefs({ accent: a.value })}
                   />
                 ))}
@@ -103,7 +106,7 @@ export function Settings({ tab, onTab, onClose }: Props) {
             <Setting label="Font" hint="Geist is bundled; San Francisco matches other Mac apps." id="s-uifont">
               <Choice labelledBy="s-uifont" value={prefs.uiFont} items={UI_FONTS.map((f) => ({ value: f.id, label: f.label }))} onChange={(v) => setPrefs({ uiFont: v })} />
             </Setting>
-            <Setting label="Text size" id="s-uisize">
+            <Setting label="Text size" hint="⌘+ and ⌘− zoom the whole window, ⌘0 resets." id="s-uisize">
               <Choice labelledBy="s-uisize" value={String(prefs.uiSize)} items={UI_SIZES} onChange={(v) => setPrefs({ uiSize: Number(v) })} width={120} />
             </Setting>
             <Setting label="Show or hide devdock" hint="Global shortcut, works from any app.">
@@ -114,7 +117,8 @@ export function Settings({ tab, onTab, onClose }: Props) {
           <TabsContent value="terminal" className="settings-section">
             <pre
               className="term-preview"
-              aria-label="Preview"
+              role="img"
+              aria-label="Terminal preview"
               style={{
                 fontFamily: termFont.css,
                 fontSize: prefs.termFontSize,
@@ -141,11 +145,11 @@ export function Settings({ tab, onTab, onClose }: Props) {
               <Choice labelledBy="s-tfont" value={prefs.termFont} items={TERM_FONTS.map((f) => ({ value: f.id, label: f.label }))} onChange={(v) => setPrefs({ termFont: v })} />
             </Setting>
             <Setting label="Font size" id="s-tsize">
-              <div className="stepper">
+              <div className="stepper" role="group" aria-labelledby="s-tsize">
                 <button aria-label="Smaller" disabled={prefs.termFontSize <= 10} onClick={() => setPrefs({ termFontSize: prefs.termFontSize - 1 })}>
                   −
                 </button>
-                <span aria-labelledby="s-tsize">{prefs.termFontSize} pt</span>
+                <span aria-live="polite">{prefs.termFontSize} pt</span>
                 <button aria-label="Larger" disabled={prefs.termFontSize >= 20} onClick={() => setPrefs({ termFontSize: prefs.termFontSize + 1 })}>
                   +
                 </button>
@@ -163,6 +167,9 @@ export function Settings({ tab, onTab, onClose }: Props) {
                 />
                 <span className="tabular">{prefs.termLineHeight.toFixed(2)}</span>
               </div>
+            </Setting>
+            <Setting label="Screen reader support" hint="Lets VoiceOver read terminal output. Slower with very chatty services." id="s-tsr">
+              <Switch aria-labelledby="s-tsr" checked={prefs.termScreenReader} onCheckedChange={(on) => setPrefs({ termScreenReader: on })} />
             </Setting>
             <Setting label="Text help" hint="Autocorrect, inline predictions, spelling and Look Up are always off in devdock." />
           </TabsContent>

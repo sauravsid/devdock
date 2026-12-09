@@ -2,7 +2,8 @@
 import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
-import type { AppConfig, OutputEvent, RuntimeInfo, ServiceStats, TunnelMode } from "./types";
+import { statusLabel } from "../components/StatusDot";
+import { serviceKey, TUNNEL_KEY, type AppConfig, type OutputEvent, type RuntimeInfo, type ServiceStats, type TunnelMode } from "./types";
 
 type State = {
   config: AppConfig;
@@ -16,9 +17,11 @@ type State = {
   /** Services that printed an error while you were looking at another one. */
   errors: Record<string, true>;
   selected: string | null;
+  /** Read out by the polite live region in App (screen readers). */
+  announcement: string;
 };
 
-let state: State = { config: { projects: [], tunnel: { name: "devdock", domain: "" } }, runtime: {}, loaded: false, error: null, errorSticky: false, tunnelMode: "auto", stats: {}, errors: {}, selected: null };
+let state: State = { config: { projects: [], tunnel: { name: "devdock", domain: "" } }, runtime: {}, loaded: false, error: null, errorSticky: false, tunnelMode: "auto", stats: {}, errors: {}, selected: null, announcement: "" };
 const listeners = new Set<() => void>();
 
 const set = (patch: Partial<State>) => {
@@ -35,6 +38,11 @@ export const store = {
   setConfig: (config: AppConfig) => set({ config }),
   setError: (error: string | null) => set({ error, errorSticky: false }),
   setTunnelMode: (tunnelMode: TunnelMode) => set({ tunnelMode }),
+  /** Say something to screen readers. Cleared first so the same text is read again. */
+  announce: (announcement: string) => {
+    set({ announcement: "" });
+    setTimeout(() => set({ announcement }), 50);
+  },
   setSelected: (selected: string | null) => {
     const { [selected ?? ""]: _seen, ...errors } = state.errors;
     set({ selected, errors });
@@ -59,6 +67,20 @@ export async function attempt<T>(fn: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
+/** What a status change sounds like to a screen reader, or null to stay quiet. */
+function statusMessage(r: RuntimeInfo, prev: RuntimeInfo | undefined): string | null {
+  if (r.key.startsWith("share/")) {
+    if (r.publicUrl && !prev?.publicUrl) return "Public link ready";
+    return r.status === "crashed" && prev?.status !== "crashed" ? "Sharing failed" : null;
+  }
+  if (r.status === prev?.status) return null;
+  if (r.key === TUNNEL_KEY) return `Tunnel ${statusLabel(r.status).toLowerCase()}`;
+  for (const p of state.config.projects)
+    for (const s of p.services)
+      if (serviceKey(p.id, s.id) === r.key) return `${s.name} ${statusLabel(r.status, s.kind === "task").toLowerCase()}`;
+  return null;
+}
+
 export async function initStore() {
   // Tunnel mode can also change from the MCP server (control socket).
   await listen<TunnelMode>("tunnel-mode", (e) => set({ tunnelMode: e.payload }));
@@ -69,7 +91,10 @@ export async function initStore() {
     }
   });
   await listen<RuntimeInfo>("service-status", (e) => {
+    const prev = state.runtime[e.payload.key];
     set({ runtime: { ...state.runtime, [e.payload.key]: e.payload } });
+    const msg = statusMessage(e.payload, prev);
+    if (msg) store.announce(msg);
   });
   const [config, runtime, warning, tunnelMode] = await Promise.all([
     api.getConfig(),

@@ -34,11 +34,14 @@ export function PortsPane() {
     return null;
   };
 
-  const share = (port: number) =>
-    void popupMenu([
-      { text: "Random URL (Cloudflare quick tunnel)", action: () => void start(port, "quick") },
-      { text: "ngrok", action: () => void start(port, "ngrok") },
-    ]);
+  const share = (port: number, anchor: Element) =>
+    void popupMenu(
+      [
+        { text: "Random URL (Cloudflare quick tunnel)", action: () => void start(port, "quick") },
+        { text: "ngrok", action: () => void start(port, "ngrok") },
+      ],
+      anchor,
+    );
   const start = async (port: number, kind: "quick" | "ngrok") => {
     setSharing((s) => new Set(s).add(port));
     await attempt(() => api.sharePort(port, kind));
@@ -59,7 +62,7 @@ export function PortsPane() {
       <header className="pane-toolbar" data-tauri-drag-region>
         <div className="pane-title" data-tauri-drag-region>
           <Icon name="ports" size={16} />
-          <strong>Ports</strong>
+          <h1 className="pane-name">Ports</h1>
           <span className="muted">what's listening on this Mac</span>
         </div>
         <span className="spacer" data-tauri-drag-region />
@@ -69,10 +72,15 @@ export function PortsPane() {
         </div>
         <label className="toggle small">
           <input type="checkbox" checked={showSystem} onChange={(e) => setShowSystem(e.target.checked)} />
-          <span>Mac apps</span>
+          <span>Show Mac apps</span>
         </label>
       </header>
       <div className="ports-list" role="table" aria-label="Listening ports">
+        <div className="sr-only" role="row">
+          <span role="columnheader">Port</span>
+          <span role="columnheader">Process</span>
+          <span role="columnheader">Public link</span>
+        </div>
         {list === null ? null : rows.length === 0 ? (
           <p className="muted empty-note">{q ? "Nothing matches." : "Nothing is listening. Start a dev server and it shows up here."}</p>
         ) : (
@@ -103,7 +111,12 @@ export function PortsPane() {
                   ) : (
                     <>
                       {info?.status === "crashed" && <span className="small error-text">Sharing failed</span>}
-                      <button className="small-btn" title="Give it a temporary public URL" onClick={() => share(l.port)}>
+                      <button
+                        className="small-btn"
+                        title="Give it a temporary public URL"
+                        aria-label={`Share port ${l.port}`}
+                        onClick={(e) => share(l.port, e.currentTarget)}
+                      >
                         <Icon name="share" size={12} /> Share
                       </button>
                     </>

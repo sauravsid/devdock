@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { renderSVG } from "uqr";
 import { api } from "../lib/api";
-import { attempt } from "../lib/store";
+import { attempt, store } from "../lib/store";
 import { Icon } from "./Icon";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
@@ -11,6 +11,7 @@ export function ShareLink({ url, onStop }: { url: string; onStop?: () => void })
   const copy = async () => {
     await attempt(() => navigator.clipboard.writeText(url));
     setCopied(true);
+    store.announce("Link copied");
     setTimeout(() => setCopied(false), 1500);
   };
   return (

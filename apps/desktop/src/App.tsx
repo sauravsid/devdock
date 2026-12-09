@@ -1,5 +1,6 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useEffect, useState, type CSSProperties } from "react";
+import { Icon } from "./components/Icon";
 import { Leftovers } from "./components/Leftovers";
 import { Settings, type SettingsTab } from "./components/Settings";
 import { ProjectEditor } from "./components/ProjectEditor";
@@ -26,6 +27,8 @@ export function App() {
   const loaded = useStore((s) => s.loaded);
   const error = useStore((s) => s.error);
   const errorSticky = useStore((s) => s.errorSticky);
+  const announcement = useStore((s) => s.announcement);
+  const [holdError, setHoldError] = useState(false); // hovered or focused: don't auto-dismiss
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [settings, setSettings] = useState<SettingsTab | null>(null);
@@ -60,7 +63,15 @@ export function App() {
       };
       if (e.key === "n") return run(() => setEditing({ project: null }));
       if (e.key === ",") return run(() => setSettings("general"));
-      if (sheetOpen || !current) return;
+      if (sheetOpen) return;
+      // Sidebar order: services, then Ports, then the tunnel.
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        const order = [...all.slice(0, -1).map((x) => x.key), PORTS_KEY, TUNNEL_KEY];
+        const next = order[order.indexOf(portsOpen ? PORTS_KEY : (current?.key ?? "")) + (e.key === "ArrowUp" ? -1 : 1)];
+        if (next) run(() => setSelected(next));
+        return;
+      }
+      if (!current) return;
       const { project, service, key } = current;
       const controls = key !== TUNNEL_KEY;
       const alive = isAlive(store.get().runtime[key]?.status);
@@ -70,11 +81,6 @@ export function App() {
         return run(() => void attempt(() => api.restartService(project.id, service.id, sizeFor(key))));
       if (e.key === "." && controls && alive) return run(() => void attempt(() => api.stopService(project.id, service.id)));
       if (e.key === "k") return run(() => clearTerminal(key));
-      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-        const i = all.findIndex((x) => x.key === key);
-        const next = all[i + (e.key === "ArrowUp" ? -1 : 1)];
-        if (next) run(() => setSelected(next.key));
-      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -94,10 +100,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!error || errorSticky) return;
-    const t = setTimeout(() => store.setError(null), 6000);
+    if (!error || errorSticky || holdError) return;
+    const t = setTimeout(() => store.setError(null), 8000);
     return () => clearTimeout(t);
-  }, [error, errorSticky]);
+  }, [error, errorSticky, holdError]);
 
   return (
     <div className="app" style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
@@ -113,6 +119,29 @@ export function App() {
       <SidebarResizer width={sidebarW} onWidth={setSidebarW} />
 
       <main className="main">
+        {error && (
+          <div
+            className="banner error-banner"
+            role="alert"
+            onMouseEnter={() => setHoldError(true)}
+            onMouseLeave={() => setHoldError(false)}
+            onFocus={() => setHoldError(true)}
+            onBlur={() => setHoldError(false)}
+          >
+            <span>{error}</span>
+            <button
+              className="icon-btn"
+              aria-label="Dismiss error"
+              title="Dismiss"
+              onClick={() => {
+                setHoldError(false);
+                store.setError(null);
+              }}
+            >
+              <Icon name="close" size={12} />
+            </button>
+          </div>
+        )}
         {portsOpen ? (
           <PortsPane />
         ) : current && current.key !== TUNNEL_KEY ? (
@@ -140,11 +169,9 @@ export function App() {
         </div>
       )}
 
-      {error && (
-        <div className="toast" role="alert" title="Click to dismiss" onClick={() => store.setError(null)}>
-          {error}
-        </div>
-      )}
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </div>
 
       {loaded && <Leftovers />}
 

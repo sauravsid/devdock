@@ -213,6 +213,8 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
             .map((k) => k.split(".")[0]),
         ]),
       ]);
+      // After the cards open: move focus to the first problem so it's seen and read out.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')?.focus());
       return;
     }
     const ids = new Set(services.map((s) => s.id));
@@ -249,8 +251,20 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const field = (key: string) => (errors[key] ? { "aria-invalid": true as const } : {});
-  const err = (key: string) => errors[key] && <span className="field-error">{errors[key]}</span>;
+  // Fields are named by their label text alone; the error and hint are read as the description
+  // (wrapped in the <label>, they'd otherwise become part of the name).
+  const fid = (key: string, part: "l" | "e" | "h") => `pe-${key}-${part}`;
+  const field = (key: string, hint = false) => ({
+    "aria-labelledby": fid(key, "l"),
+    "aria-describedby": [errors[key] && fid(key, "e"), hint && fid(key, "h")].filter(Boolean).join(" ") || undefined,
+    ...(errors[key] ? { "aria-invalid": true as const } : {}),
+  });
+  const err = (key: string) =>
+    errors[key] && (
+      <span className="field-error" id={fid(key, "e")}>
+        {errors[key]}
+      </span>
+    );
 
   return (
     <Sheet
@@ -269,12 +283,12 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
           <IconPicker value={icon} name={name} onChange={setIcon} size={24} />
           <div className="identity-fields">
             <label className="field">
-              <span>Name</span>
+              <span id={fid("name", "l")}>Name</span>
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="my-app" {...field("name")} />
               {err("name")}
             </label>
             <label className="field">
-              <span>Folder</span>
+              <span id={fid("path", "l")}>Folder</span>
               <div className="input-group">
                 <input className="mono" value={path} onChange={(e) => setPath(e.target.value)} placeholder="/path/to/project" {...field("path")} />
                 <button onClick={chooseFolder}>Choose…</button>
@@ -336,26 +350,30 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
               return (
                 <li key={s.id} className={`service-card${expanded ? " open" : ""}${hasError ? " invalid" : ""}`}>
                   <div className="card-head" onClick={() => toggle(s.id)}>
-                    <span className={`chevron${expanded ? " open" : ""}`}>
-                      <Icon name="chevron" size={10} />
-                    </span>
-                    <EntityIcon icon={s.icon} name={s.name || "?"} size={16} />
-                    <span className="card-name">{s.name || <span className="muted">Unnamed service</span>}</span>
-                    <code className="card-command">{s.command}</code>
-                    {s.kind === "task" && <span className="badge">task</span>}
-                    {s.portText && <span className="badge">{s.portText}</span>}
-                    {(s.publicHost || s.share) && (
-                      <span className="badge" title={s.publicHost || (s.share === "ngrok" ? "ngrok" : "Cloudflare quick tunnel")}>
-                        <Icon name="globe" size={11} /> public
+                    {/* The click bubbles to the head's toggle; the button makes it reachable by keyboard. */}
+                    <button type="button" className="row-main" aria-expanded={expanded}>
+                      <span className={`chevron${expanded ? " open" : ""}`}>
+                        <Icon name="chevron" size={10} />
                       </span>
-                    )}
+                      <EntityIcon icon={s.icon} name={s.name || "?"} size={16} />
+                      <span className="card-name">{s.name || <span className="muted">Unnamed service</span>}</span>
+                      <code className="card-command">{s.command}</code>
+                      {s.kind === "task" && <span className="badge">task</span>}
+                      {s.portText && <span className="badge">{s.portText}</span>}
+                      {(s.publicHost || s.share) && (
+                        <span className="badge" title={s.publicHost || (s.share === "ngrok" ? "ngrok" : "Cloudflare quick tunnel")}>
+                          <Icon name="globe" size={11} /> public
+                        </span>
+                      )}
+                      {hasError && <span className="sr-only">, has errors</span>}
+                    </button>
                     <span className="card-tools" onClick={(e) => e.stopPropagation()}>
-                      <button className="icon-btn" aria-label="Move up" title="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
+                      <button className="icon-btn" aria-label={`Move ${s.name || "service"} up`} title="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
                         <Icon name="chevron" size={10} />
                       </button>
                       <button
                         className="icon-btn flip"
-                        aria-label="Move down"
+                        aria-label={`Move ${s.name || "service"} down`}
                         title="Move down"
                         disabled={i === services.length - 1}
                         onClick={() => move(i, 1)}
@@ -364,7 +382,7 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
                       </button>
                       <button
                         className="icon-btn danger"
-                        aria-label="Remove service"
+                        aria-label={`Remove ${s.name || "service"}`}
                         title="Remove service"
                         onClick={() => setServices((l) => l.filter((x) => x.id !== s.id))}
                       >
@@ -412,7 +430,7 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
                         {s.kind !== "task" && (
                           <>
                             <label className="field">
-                              <span>Port</span>
+                              <span id={fid(`${s.id}.port`, "l")}>Port</span>
                               <input
                                 inputMode="numeric"
                                 value={s.portText}
@@ -422,25 +440,26 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
                                   })
                                 }
                                 placeholder="5173"
-                                {...field(`${s.id}.port`)}
+                                {...field(`${s.id}.port`, true)}
                               />
-                              {err(`${s.id}.port`) ?? <span className="hint">Marks it healthy once this port accepts connections.</span>}
+                              {err(`${s.id}.port`) ?? <span className="hint" id={fid(`${s.id}.port`, "h")}>Marks it healthy once this port accepts connections.</span>}
                             </label>
                             <label className="field">
-                              <span>Health check path</span>
+                              <span id={fid(`${s.id}.health`, "l")}>Health check path</span>
                               <input
+                                {...field(`${s.id}.health`, true)}
                                 className="mono"
                                 value={s.healthPath ?? ""}
                                 disabled={!s.portText}
                                 onChange={(e) => update(s.id, { healthPath: e.target.value })}
                                 placeholder="/health"
                               />
-                              <span className="hint">Optional. Healthy only once this path answers with a 2xx or 3xx.</span>
+                              <span className="hint" id={fid(`${s.id}.health`, "h")}>Optional. Healthy only once this path answers with a 2xx or 3xx.</span>
                             </label>
                           </>
                         )}
                         <label className="field wide">
-                          <span>Command</span>
+                          <span id={fid(`${s.id}.command`, "l")}>Command</span>
                           <input
                             className="mono"
                             value={s.command}
@@ -451,8 +470,9 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
                           {err(`${s.id}.command`)}
                         </label>
                         <label className="field wide">
-                          <span>Run in subfolder</span>
+                          <span id={fid(`${s.id}.cwd`, "l")}>Run in subfolder</span>
                           <input
+                            {...field(`${s.id}.cwd`)}
                             className="mono"
                             value={s.cwd ?? ""}
                             onChange={(e) => update(s.id, { cwd: e.target.value })}
@@ -460,8 +480,9 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
                           />
                         </label>
                         <label className="field wide">
-                          <span>Environment</span>
+                          <span id={fid(`${s.id}.env`, "l")}>Environment</span>
                           <textarea
+                            {...field(`${s.id}.env`, true)}
                             className="mono"
                             rows={Math.max(2, s.envText.split("\n").length)}
                             value={s.envText}
@@ -469,7 +490,7 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
                             placeholder="KEY=value"
                             spellCheck={false}
                           />
-                          <span className="hint">
+                          <span className="hint" id={fid(`${s.id}.env`, "h")}>
                             One <code>KEY=value</code> per line. Templates: <code>${"{PORT}"}</code> <code>${"{PROJECT_DIR}"}</code>{" "}
                             <code>${"{TUNNEL_HOST}"}</code> <code>${"{TUNNEL_HOST:service}"}</code>
                             {!s.envText.includes("__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS") && (
@@ -494,8 +515,8 @@ export function ProjectEditor({ initial, initialPath, onClose }: Props) {
 
                       {services.length > 1 && (
                         <div className="field">
-                          <span>Start after</span>
-                          <div className="deps">
+                          <span id={fid(`${s.id}.deps`, "l")}>Start after</span>
+                          <div className="deps" role="group" aria-labelledby={fid(`${s.id}.deps`, "l")}>
                             {services
                               .filter((o) => o.id !== s.id)
                               .map((o) => {
